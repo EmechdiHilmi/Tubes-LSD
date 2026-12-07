@@ -1,0 +1,19 @@
+# Dependencies 
+node_modules/
+
+# Environment variables 
+.env
+
+public/uploads/*
+!public/uploads/.gitkeep
+uploads/*
+!uploads/.gitkeep
+
+*.log
+npm-debug.log*
+.npm
+
+.DS_Store
+Thumbs.db
+Desktop.ini
+.vscode/
