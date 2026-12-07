@@ -1,0 +1,16 @@
+<%- include('partials/head', { pageTitle: 'Informasi Peran' }) %>
+
+<div style="min-height:100vh; display:flex; align-items:center; justify-content:center; padding:24px;">
+  <div class="card" style="max-width:520px; width:100%; text-align:center;">
+    <h1 style="font-size:26px; margin-bottom:10px;">Halo, <%= user.nama %></h1>
+    <p style="color:#555a7a; margin-bottom:20px;">
+      Anda masuk sebagai <strong><%= user.role === 'staff_keuangan' ? 'Staff Keuangan' : 'Pengurus Ormawa' %></strong>.
+      Modul antarmuka untuk peran Anda sedang dalam tahap pengembangan oleh tim terkait.
+    </p>
+    <form action="/logout" method="POST">
+      <button type="submit" class="btn btn-primary">Keluar</button>
+    </form>
+  </div>
+</div>
+
+<%- include('partials/scripts') %>

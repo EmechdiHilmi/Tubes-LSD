@@ -1,0 +1,155 @@
+<%- include('../partials/head', { pageTitle: 'Daftar Proposal' }) %>
+
+<div class="app-shell">
+  <%- include('../partials/sidebar', { activeNav: 'proposals' }) %>
+
+  <main class="main-content">
+    <%- include('../partials/topbar', {
+      heading: 'Daftar Proposal',
+      subtitle: 'Proposal yang telah diverifikasi Staff Keuangan'
+    }) %>
+
+    <section class="stats-grid-4">
+      <a href="/wakil-dekan/proposals?status=menunggu_validasi" class="stat-card">
+        <div class="stat-card-label">Menunggu Validasi</div>
+        <div class="stat-card-value"><%= stats.menungguValidasi %></div>
+      </a>
+      <a href="/wakil-dekan/proposals?status=draft_keputusan" class="stat-card">
+        <div class="stat-card-label">Draft Keputusan</div>
+        <div class="stat-card-value"><%= stats.draftKeputusan %></div>
+      </a>
+      <a href="/wakil-dekan/proposals?status=disetujui" class="stat-card">
+        <div class="stat-card-label">Disetujui</div>
+        <div class="stat-card-value"><%= stats.disetujui %></div>
+      </a>
+      <a href="/wakil-dekan/proposals?status=ditolak" class="stat-card">
+        <div class="stat-card-label">Ditolak</div>
+        <div class="stat-card-value"><%= stats.ditolak %></div>
+      </a>
+    </section>
+
+    <section class="card">
+      <form method="GET" action="/wakil-dekan/proposals" class="filter-bar">
+        <div class="search-box">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input
+            type="text"
+            name="search"
+            value="<%= filters.search %>"
+            placeholder="Cari nama kegiatan atau organisasi..."
+          />
+        </div>
+
+        <select name="status" class="filter-select" onchange="this.form.submit()">
+          <option value="all" <%= filters.status === 'all' ? 'selected' : '' %>>Semua Status</option>
+          <option value="menunggu_validasi" <%= filters.status === 'menunggu_validasi' ? 'selected' : '' %>>Menunggu Validasi</option>
+          <option value="draft_keputusan" <%= filters.status === 'draft_keputusan' ? 'selected' : '' %>>Draft Keputusan</option>
+          <option value="disetujui" <%= filters.status === 'disetujui' ? 'selected' : '' %>>Disetujui</option>
+          <option value="disetujui_sebagian" <%= filters.status === 'disetujui_sebagian' ? 'selected' : '' %>>Disetujui Sebagian</option>
+          <option value="ditolak" <%= filters.status === 'ditolak' ? 'selected' : '' %>>Ditolak</option>
+        </select>
+
+        <select name="ormawaId" class="filter-select" onchange="this.form.submit()">
+          <option value="all" <%= filters.ormawaId === 'all' ? 'selected' : '' %>>Semua Organisasi</option>
+          <% ormawaList.forEach(function(o) { %>
+            <option value="<%= o.id %>" <%= String(filters.ormawaId) === String(o.id) ? 'selected' : '' %>>
+              <%= o.singkatan %>
+            </option>
+          <% }) %>
+        </select>
+
+        <select name="periode" class="filter-select" onchange="this.form.submit()">
+          <option value="all" <%= filters.periode === 'all' ? 'selected' : '' %>>Semua Periode</option>
+          <option value="Semester Ganjil 2026" <%= filters.periode === 'Semester Ganjil 2026' ? 'selected' : '' %>>Semester Ganjil 2026</option>
+          <option value="Semester Genap 2026" <%= filters.periode === 'Semester Genap 2026' ? 'selected' : '' %>>Semester Genap 2026</option>
+        </select>
+
+        <select name="sort" class="filter-select" onchange="this.form.submit()">
+          <option value="terbaru" <%= filters.sort === 'terbaru' ? 'selected' : '' %>>Terbaru</option>
+          <option value="terlama" <%= filters.sort === 'terlama' ? 'selected' : '' %>>Terlama</option>
+          <option value="rab_terbesar" <%= filters.sort === 'rab_terbesar' ? 'selected' : '' %>>RAB Terbesar</option>
+          <option value="rab_terkecil" <%= filters.sort === 'rab_terkecil' ? 'selected' : '' %>>RAB Terkecil</option>
+        </select>
+
+        <button type="submit" class="btn btn-soft">Terapkan</button>
+      </form>
+
+      <div class="table-responsive">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Nama Kegiatan</th>
+              <th>Organisasi</th>
+              <th>Tanggal Pengajuan</th>
+              <th>Total RAB (Rp)</th>
+              <th class="text-center">Status</th>
+              <th class="text-center">Aksi</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% if (result.rows.length === 0) { %>
+              <tr>
+                <td colspan="6" class="text-center" style="color:#8c91aa; padding:32px;">
+                  Tidak ada proposal yang sesuai dengan filter.
+                </td>
+              </tr>
+            <% } else { %>
+              <% result.rows.forEach(function(p) {
+                   const meta = fmt.getStatusMeta(p.status);
+                   const btnClass = p.status === 'menunggu_validasi'
+                     ? 'btn-primary'
+                     : p.status === 'draft_keputusan'
+                       ? 'btn-soft'
+                       : 'btn-outline';
+              %>
+                <tr>
+                  <td>
+                    <div style="font-weight:600;"><%= p.kode %></div>
+                    <div style="font-size:12.5px; color:#555a7a;"><%= p.nama_kegiatan %></div>
+                  </td>
+                  <td><%= p.ormawa_singkatan %></td>
+                  <td><%= fmt.formatDateLong(p.tanggal_pengajuan) %></td>
+                  <td><%= fmt.formatRupiah(p.total_diajukan) %></td>
+                  <td class="text-center">
+                    <span class="chip <%= meta.chipClass %>"><%= meta.label %></span>
+                  </td>
+                  <td class="text-center">
+                    <a href="/wakil-dekan/proposals/<%= p.id %>/validasi" class="btn <%= btnClass %> btn-sm">
+                      <%= meta.actionLabel %>
+                    </a>
+                  </td>
+                </tr>
+              <% }) %>
+            <% } %>
+          </tbody>
+        </table>
+      </div>
+
+      <%
+        const startIdx = result.total === 0 ? 0 : (result.page - 1) * result.pageSize + 1;
+        const endIdx = Math.min(result.page * result.pageSize, result.total);
+        function pageLink(pg) {
+          const params = new URLSearchParams({
+            search: filters.search || '',
+            status: filters.status || 'all',
+            ormawaId: filters.ormawaId || 'all',
+            periode: filters.periode || 'all',
+            sort: filters.sort || 'terbaru',
+            page: String(pg),
+          });
+          return '/wakil-dekan/proposals?' + params.toString();
+        }
+      %>
+      <div class="pagination-bar">
+        <span>Menampilkan <%= startIdx %>–<%= endIdx %> dari <%= result.total %> proposal</span>
+        <div class="pagination-pages">
+          <% for (let pg = 1; pg <= result.totalPages; pg++) { %>
+            <a href="<%= pageLink(pg) %>" class="page-btn <%= pg === result.page ? 'active' : '' %>"><%= pg %></a>
+          <% } %>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<%- include('../partials/scripts') %>

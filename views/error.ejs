@@ -1,0 +1,12 @@
+<%- include('partials/head', { pageTitle: title }) %>
+
+<div style="min-height:100vh; display:flex; align-items:center; justify-content:center; padding:24px;">
+  <div class="card" style="max-width:500px; width:100%; text-align:center;">
+    <div style="font-size:48px; font-weight:700; color:#4338ca; margin-bottom:8px;"><%= statusCode %></div>
+    <h1 style="font-size:22px; margin-bottom:8px;"><%= title %></h1>
+    <p style="color:#555a7a; margin-bottom:22px;"><%= message %></p>
+    <a href="<%= backUrl || '/' %>" class="btn btn-primary">Kembali</a>
+  </div>
+</div>
+
+<%- include('partials/scripts') %>

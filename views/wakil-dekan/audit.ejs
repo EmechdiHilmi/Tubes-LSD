@@ -1,0 +1,113 @@
+<%- include('../partials/head', { pageTitle: 'Audit Log' }) %>
+
+<div class="app-shell">
+  <%- include('../partials/sidebar', { activeNav: 'audit' }) %>
+
+  <main class="main-content">
+    <%- include('../partials/topbar', {
+      heading: 'Audit Log',
+      subtitle: 'Jejak audit setiap tahap beserta waktu kejadian'
+    }) %>
+
+    <section class="card">
+      <form method="GET" action="/wakil-dekan/audit-log" class="filter-bar">
+        <div class="search-box">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input
+            type="text"
+            name="search"
+            value="<%= filters.search %>"
+            placeholder="Cari aktivitas..."
+          />
+        </div>
+
+        <select name="role" class="filter-select" onchange="this.form.submit()">
+          <option value="all" <%= filters.role === 'all' ? 'selected' : '' %>>Semua Aktivitas</option>
+          <option value="wakil_dekan" <%= filters.role === 'wakil_dekan' ? 'selected' : '' %>>Wakil Dekan</option>
+          <option value="staff_keuangan" <%= filters.role === 'staff_keuangan' ? 'selected' : '' %>>Staff Keuangan</option>
+          <option value="ormawa" <%= filters.role === 'ormawa' ? 'selected' : '' %>>Pengurus Ormawa</option>
+        </select>
+
+        <select name="tahap" class="filter-select" onchange="this.form.submit()">
+          <option value="all" <%= filters.tahap === 'all' ? 'selected' : '' %>>Semua Tahap</option>
+          <option value="Pengajuan" <%= filters.tahap === 'Pengajuan' ? 'selected' : '' %>>Pengajuan</option>
+          <option value="Verifikasi" <%= filters.tahap === 'Verifikasi' ? 'selected' : '' %>>Verifikasi</option>
+          <option value="Validasi" <%= filters.tahap === 'Validasi' ? 'selected' : '' %>>Validasi</option>
+          <option value="Nota" <%= filters.tahap === 'Nota' ? 'selected' : '' %>>Nota</option>
+        </select>
+
+        <select name="periode" class="filter-select" onchange="this.form.submit()">
+          <option value="all" <%= filters.periode === 'all' ? 'selected' : '' %>>Semua Periode</option>
+          <option value="Semester Ganjil 2026" <%= filters.periode === 'Semester Ganjil 2026' ? 'selected' : '' %>>Semester Ganjil 2026</option>
+          <option value="Semester Genap 2026" <%= filters.periode === 'Semester Genap 2026' ? 'selected' : '' %>>Semester Genap 2026</option>
+        </select>
+
+        <button type="submit" class="btn btn-soft">Cari</button>
+      </form>
+
+      <div class="table-responsive">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Waktu</th>
+              <th>Pengguna</th>
+              <th>Aktivitas</th>
+              <th>Tahap</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% if (result.rows.length === 0) { %>
+              <tr>
+                <td colspan="4" class="text-center" style="color:#8c91aa; padding:28px;">
+                  Tidak ada catatan audit yang cocok.
+                </td>
+              </tr>
+            <% } else { %>
+              <% result.rows.forEach(function(log) {
+                   const chipCls = log.tahap === 'Validasi'
+                     ? 'chip-info'
+                     : log.tahap === 'Verifikasi'
+                       ? 'chip-warning'
+                       : log.tahap === 'Nota'
+                         ? 'chip-success'
+                         : 'chip-neutral';
+              %>
+                <tr>
+                  <td><%= fmt.formatDateTime(log.created_at) %></td>
+                  <td style="font-weight:600;"><%= log.pengguna_label %></td>
+                  <td><%= log.aktivitas %></td>
+                  <td><span class="chip <%= chipCls %>"><%= log.tahap %></span></td>
+                </tr>
+              <% }) %>
+            <% } %>
+          </tbody>
+        </table>
+      </div>
+
+      <%
+        const startIdx = result.total === 0 ? 0 : (result.page - 1) * result.pageSize + 1;
+        const endIdx = Math.min(result.page * result.pageSize, result.total);
+        function auditPageLink(pg) {
+          const params = new URLSearchParams({
+            search: filters.search || '',
+            role: filters.role || 'all',
+            tahap: filters.tahap || 'all',
+            periode: filters.periode || 'all',
+            page: String(pg),
+          });
+          return '/wakil-dekan/audit-log?' + params.toString();
+        }
+      %>
+      <div class="pagination-bar">
+        <span>Menampilkan <%= startIdx %>–<%= endIdx %> dari <%= result.total %> log</span>
+        <div class="pagination-pages">
+          <% for (let pg = 1; pg <= result.totalPages; pg++) { %>
+            <a href="<%= auditPageLink(pg) %>" class="page-btn <%= pg === result.page ? 'active' : '' %>"><%= pg %></a>
+          <% } %>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<%- include('../partials/scripts') %>
