@@ -1,0 +1,23 @@
+<%
+const rp=n=>'Rp '+Number(n).toLocaleString('id-ID');
+const proposals=locals.proposals||[
+ {id:1,kode:'PRP-024',judul:'Seminar Nasional Sistem Informasi',ormawa:'HMSI',tanggal:'05 Des 2026',total:25000000,status:'Menunggu'},
+ {id:2,kode:'PRP-023',judul:'Pelatihan Data Analytics',ormawa:'BEM Fakultas',tanggal:'03 Des 2026',total:12500000,status:'Tervalidasi'},
+ {id:3,kode:'PRP-022',judul:'Lomba Hackathon Internal',ormawa:'UKM Coding',tanggal:'30 Nov 2026',total:18000000,status:'Ditolak'}];
+const cls=s=>s==='Tervalidasi'?'ok':s==='Menunggu'?'warn':'bad';
+%>
+<!DOCTYPE html><html lang="id"><head><title>Proposal Masuk</title><%- include('partials/head') %></head>
+<body><%- include('partials/sidebar',{active:'proposals'}) %>
+<main class="main">
+ <div class="page-head"><div><h1>Proposal masuk</h1><p>Proposal yang sudah disetujui Wakil Dekan dan menunggu pemeriksaan keuangan.</p></div></div>
+ <form class="toolbar" method="get"><input type="search" name="q" placeholder="Cari judul atau kode" aria-label="Cari proposal">
+  <select name="status" aria-label="Filter status"><option value="">Semua status</option><option>Menunggu</option><option>Tervalidasi</option><option>Ditolak</option></select>
+  <button class="btn ghost" type="submit">Terapkan filter</button></form>
+ <div class="card">
+  <% if(!proposals.length){ %><div class="empty">Belum ada proposal masuk.</div><% } else { %>
+  <table><thead><tr><th>Kode</th><th>Judul kegiatan</th><th>Pengaju</th><th>Tanggal</th><th class="num">Anggaran</th><th>Status</th><th></th></tr></thead><tbody>
+  <% proposals.forEach(p=>{ %><tr><td><%= p.kode %></td><td><%= p.judul %></td><td><%= p.ormawa %></td><td><%= p.tanggal %></td><td class="num"><%= rp(p.total) %></td>
+   <td><span class="badge <%= cls(p.status) %>"><%= p.status %></span></td><td><a class="btn ghost" href="/staff-keuangan/validasi/<%= p.id %>">Periksa</a></td></tr><% }) %>
+  </tbody></table><% } %>
+ </div>
+</main></body></html>

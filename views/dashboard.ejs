@@ -1,0 +1,29 @@
+<%
+const rp=n=>'Rp '+Number(n).toLocaleString('id-ID');
+const stats=locals.stats||{menunggu:8,disetujui:21,dicairkan:'Rp 412.500.000',sisa:'Rp 187.500.000'};
+const recent=locals.recent||[
+ {kode:'PRP-024',judul:'Seminar Nasional Sistem Informasi',ormawa:'HMSI',total:25000000,status:'Menunggu'},
+ {kode:'PRP-023',judul:'Pelatihan Data Analytics',ormawa:'BEM Fakultas',total:12500000,status:'Tervalidasi'},
+ {kode:'PRP-022',judul:'Lomba Hackathon Internal',ormawa:'UKM Coding',total:18000000,status:'Ditolak'}];
+const bad=s=>s==='Tervalidasi'?'ok':s==='Menunggu'?'warn':'bad';
+%>
+<!DOCTYPE html><html lang="id"><head><title>Dashboard Staff Keuangan</title><%- include('partials/head') %></head>
+<body><%- include('partials/sidebar',{active:'dashboard'}) %>
+<main class="main">
+ <div class="page-head"><div><h1>Dashboard</h1><p>Ringkasan anggaran dan proposal yang perlu diproses.</p></div></div>
+ <section class="stats">
+  <div class="card stat"><div class="label">Menunggu validasi</div><div class="value"><%= stats.menunggu %></div></div>
+  <div class="card stat"><div class="label">Proposal disetujui</div><div class="value"><%= stats.disetujui %></div></div>
+  <div class="card stat"><div class="label">Dana dicairkan</div><div class="value"><%= stats.dicairkan %></div></div>
+  <div class="card stat"><div class="label">Sisa anggaran</div><div class="value"><%= stats.sisa %></div></div>
+ </section>
+ <div class="grid-2">
+  <div class="card"><h2>Proposal terbaru</h2>
+   <table><thead><tr><th>Kode</th><th>Judul</th><th>Pengaju</th><th class="num">Total</th><th>Status</th></tr></thead><tbody>
+   <% recent.forEach(p=>{ %><tr><td><%= p.kode %></td><td><%= p.judul %></td><td><%= p.ormawa %></td><td class="num"><%= rp(p.total) %></td><td><span class="badge <%= bad(p.status) %>"><%= p.status %></span></td></tr><% }) %>
+   </tbody></table></div>
+  <div class="card"><h2>Penyerapan anggaran</h2>
+   <p class="muted">Terpakai 69% dari Rp 600.000.000</p><div class="bar" style="margin:8px 0 16px"><i style="width:69%"></i></div>
+   <ul class="list"><li><span>Kegiatan kemahasiswaan</span><b>Rp 260 jt</b></li><li><span>Kegiatan akademik</span><b>Rp 152 jt</b></li></ul></div>
+ </div>
+</main></body></html>

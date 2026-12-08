@@ -1,0 +1,23 @@
+<%
+const rp=n=>'Rp '+Number(n).toLocaleString('id-ID');
+const p=locals.proposal||{id:1,kode:'PRP-024',judul:'Seminar Nasional Sistem Informasi',ormawa:'HMSI',total:25000000,
+ rab:[{item:'Honor pembicara',qty:2,harga:3000000},{item:'Konsumsi peserta',qty:150,harga:50000},{item:'Sewa aula dan perlengkapan',qty:1,harga:11500000}]};
+%>
+<!DOCTYPE html><html lang="id"><head><title>Validasi Anggaran</title><%- include('partials/head') %></head>
+<body><%- include('partials/sidebar',{active:'validasi'}) %>
+<main class="main">
+ <div class="page-head"><div><h1>Validasi anggaran</h1><p><%= p.kode %> · <%= p.judul %> · <%= p.ormawa %></p></div></div>
+ <div class="grid-2">
+  <div class="card"><h2>Rincian anggaran biaya</h2>
+   <table><thead><tr><th>Item</th><th class="num">Jumlah</th><th class="num">Harga satuan</th><th class="num">Subtotal</th></tr></thead><tbody>
+   <% let sum=0; p.rab.forEach(r=>{ sum+=r.qty*r.harga; %><tr><td><%= r.item %></td><td class="num"><%= r.qty %></td><td class="num"><%= rp(r.harga) %></td><td class="num"><%= rp(r.qty*r.harga) %></td></tr><% }) %>
+   <tr><td colspan="3"><b>Total</b></td><td class="num"><b><%= rp(sum) %></b></td></tr></tbody></table></div>
+  <form class="card" method="post" action="/staff-keuangan/validasi/<%= p.id %>">
+   <h2>Keputusan</h2>
+   <label for="keputusan">Hasil pemeriksaan</label>
+   <select id="keputusan" name="keputusan"><option value="valid">Anggaran sesuai</option><option value="revisi">Perlu revisi</option><option value="tolak">Tolak</option></select>
+   <label for="catatan">Catatan untuk pengaju</label><textarea id="catatan" name="catatan" placeholder="Tulis alasan atau bagian yang perlu diperbaiki"></textarea>
+   <div style="display:flex;gap:8px;margin-top:16px"><button class="btn" type="submit">Simpan keputusan</button><a class="btn ghost" href="/staff-keuangan/proposals">Kembali</a></div>
+  </form>
+ </div>
+</main></body></html>

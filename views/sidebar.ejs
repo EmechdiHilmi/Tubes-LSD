@@ -1,0 +1,8 @@
+<% const menu=[['dashboard','Dashboard'],['proposals','Proposal Masuk'],['validasi','Validasi Anggaran'],['laporan','Laporan Keuangan'],['audit','Audit Log']]; %>
+<aside class="sidebar">
+  <div class="brand">Sistem Proposal<small>Staff Keuangan</small></div>
+  <nav class="nav">
+    <% menu.forEach(m=>{ %><a href="/staff-keuangan/<%= m[0] %>" class="<%= active===m[0]?'active':'' %>"><%= m[1] %></a><% }) %>
+  </nav>
+  <div class="user"><%= locals.user ? user.nama : 'Staff Keuangan' %><span>Staff Keuangan</span><a href="/logout" class="muted">Keluar</a></div>
+</aside>
