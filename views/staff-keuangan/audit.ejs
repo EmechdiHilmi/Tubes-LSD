@@ -7,7 +7,7 @@ const logs = locals.logs || [
   { waktu: '2026-11-21T16:40:00', pengguna: 'Wakil Dekan', aktivitas: 'Menyimpan draft keputusan [Kegiatan A]', tahap: 'Validasi' },
   { waktu: '2026-11-20T11:30:00', pengguna: 'Wakil Dekan', aktivitas: 'Menyetujui proposal [Seminar Nasional]', tahap: 'Validasi' },
   { waktu: '2026-11-18T13:45:00', pengguna: 'Staff Keuangan', aktivitas: 'Meminta revisi proposal [Kaderisasi]', tahap: 'Verifikasi' }];
-const tahapChip = t => ({ Pengajuan: 'chip-info', Verifikasi: 'chip-warning', Nota: 'chip-partial', Validasi: 'chip-success' })[t] || 'chip-neutral';
+const tahapChip = t => ({ Pengajuan: 'chip-neutral', Verifikasi: 'chip-warning', Nota: 'chip-success', Validasi: 'chip-info' })[t] || 'chip-neutral';
 %>
 <%- include('../partials/head', { pageTitle: 'Audit Log' }) %>
 

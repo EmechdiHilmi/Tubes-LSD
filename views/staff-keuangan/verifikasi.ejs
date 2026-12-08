@@ -1,0 +1,82 @@
+<%
+const chipOf = s => ({ menunggu_verifikasi: ['chip-warning', 'Menunggu verifikasi'], terverifikasi: ['chip-info', 'Terverifikasi'], perlu_revisi: ['chip-partial', 'Perlu Revisi'], ditolak: ['chip-danger', 'Ditolak'] })[s] || ['chip-neutral', s];
+const fd = v => (fmt.formatDate ? fmt.formatDate(v) : fmt.formatDateTime(v));
+const fdt = v => fmt.formatDateTime(v);
+const p = locals.proposal || {
+  id: 1, kode: 'LKMM-TD', nama_kegiatan: 'LKMM Tingkat Dasar', tanggal_pelaksanaan: '2026-12-14',
+  ormawa_nama: 'BEM Fakultas Teknologi Informasi', created_at: '2026-11-12T09:10:00', status: 'menunggu_verifikasi',
+  dokumen_nama: 'proposal_lkmm-td.pdf', dokumen_url: '#', catatan: '',
+  rab: [ { komponen: 'Konsumsi', keterangan: '100 x Rp. 25.000', biaya: 2500000 },
+         { komponen: 'Sound System', keterangan: '1 Hari', biaya: 500000 },
+         { komponen: 'Gedung', keterangan: '1 Hari', biaya: 1500000 } ] };
+const total = p.rab.reduce((s, r) => s + r.biaya, 0);
+const c = chipOf(p.status);
+const pending = p.status === 'menunggu_verifikasi';
+%>
+<%- include('../partials/head', { pageTitle: 'Verifikasi Proposal' }) %>
+
+<div class="app-shell">
+  <%- include('../partials/sidebar', { activeNav: 'proposals' }) %>
+
+  <main class="main-content">
+    <%- include('../partials/topbar', { heading: 'Verifikasi Proposal', backUrl: '/staff-keuangan/proposals' }) %>
+
+    <div class="card">
+      <div class="proposal-header-row">
+        <div>
+          <h2>[<%= p.kode %>]</h2>
+          <div class="proposal-header-sub">Diajukan oleh <%= p.ormawa_nama %></div>
+        </div>
+        <span class="chip <%= c[0] %>"><%= c[1] %></span>
+      </div>
+
+      <div class="info-boxes-grid">
+        <div class="info-box">
+          <span class="section-tag">Informasi Kegiatan</span>
+          <div class="kv-row"><span class="kv-label">Nama Kegiatan</span><span class="kv-val">: <%= p.nama_kegiatan %></span></div>
+          <div class="kv-row"><span class="kv-label">Tanggal Pelaksanaan</span><span class="kv-val">: <%= fd(p.tanggal_pelaksanaan) %></span></div>
+          <div class="kv-row"><span class="kv-label">Organisasi</span><span class="kv-val">: <%= p.ormawa_nama %></span></div>
+          <div class="kv-row"><span class="kv-label">Total Diajukan</span><span class="kv-val">: <%= fmt.formatRupiah(total) %></span></div>
+        </div>
+        <div class="info-box" style="align-self:start;">
+          <span class="section-tag">Dokumen Proposal</span>
+          <div class="file-box">
+            <div class="file-info"><span><%= p.dokumen_nama %></span></div>
+            <a href="<%= p.dokumen_url %>" target="_blank" rel="noopener" class="btn btn-outline btn-sm">Lihat</a>
+          </div>
+          <div class="staff-verified-at">Diajukan pada <%= fdt(p.created_at) %></div>
+        </div>
+      </div>
+
+      <form method="post" action="/staff-keuangan/proposals/<%= p.id %>/verifikasi">
+        <span class="section-tag">Rencana Anggaran Biaya</span>
+        <div class="table-responsive">
+          <table class="data-table">
+            <thead><tr><th>Komponen</th><th>Keterangan</th><th>Biaya Diajukan (Rp)</th></tr></thead>
+            <tbody>
+              <% p.rab.forEach(function(r) { %>
+                <tr><td><%= r.komponen %></td><td><%= r.keterangan %></td><td><%= fmt.formatRupiah(r.biaya) %></td></tr>
+              <% }) %>
+            </tbody>
+          </table>
+        </div>
+        <div class="text-right" style="margin:12px 0 22px; font-weight:700; color:var(--primary);">Total RAB : <%= fmt.formatRupiah(total) %></div>
+
+        <div class="staff-note-label">Catatan Staff Keuangan</div>
+        <textarea name="catatan" class="rab-input" style="height:84px; padding:10px 12px; resize:vertical;" placeholder="Tambahkan catatan verifikasi..." <%= pending ? '' : 'readonly' %>><%= p.catatan || '' %></textarea>
+
+        <% if (pending) { %>
+          <div class="validation-actions-bar" style="justify-content:flex-end;">
+            <div class="action-buttons-right">
+              <button type="submit" name="keputusan" value="tolak" class="btn btn-outline" style="color:var(--danger-text); border-color:var(--danger-border);">Tolak</button>
+              <button type="submit" name="keputusan" value="revisi" class="btn btn-outline" style="color:var(--primary); border-color:var(--primary);">Minta Revisi</button>
+              <button type="submit" name="keputusan" value="setuju" class="btn btn-primary">Setujui</button>
+            </div>
+          </div>
+        <% } %>
+      </form>
+    </div>
+  </main>
+</div>
+
+<%- include('../partials/scripts') %>
