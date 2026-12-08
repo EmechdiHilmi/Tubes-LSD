@@ -74,9 +74,15 @@ router.post('/login', async (req, res, next) => {
 });
 
 router.get('/role-info', requireAuth, (req, res) => {
-  if (req.session.user.role === 'wakil_dekan') {
+  const role = req.session.user.role;
+
+  if (role === 'wakil_dekan') {
     return res.redirect('/wakil-dekan/dashboard');
   }
+  if (role === 'staff_keuangan') {
+    return res.redirect('/staff-keuangan/dashboard');
+  }
+
   return res.render('role-info', {
     user: req.session.user,
   });
