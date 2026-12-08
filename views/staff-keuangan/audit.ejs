@@ -1,1 +1,66 @@
+<%
+const logs = locals.logs || [
+  { waktu: '2026-11-25T10:32:00', pengguna: 'Staff Keuangan', aktivitas: 'Memverifikasi nota belanja [Kegiatan B]', tahap: 'Nota' },
+  { waktu: '2026-11-24T14:15:00', pengguna: 'HMSI', aktivitas: 'Mengajukan ulang proposal [Kaderisasi]', tahap: 'Pengajuan' },
+  { waktu: '2026-11-23T09:15:00', pengguna: 'Staff Keuangan', aktivitas: 'Memverifikasi proposal [LKMM-TD]', tahap: 'Verifikasi' },
+  { waktu: '2026-11-22T16:20:00', pengguna: 'BEM FTI', aktivitas: 'Mengunggah nota belanja [Kegiatan B]', tahap: 'Nota' },
+  { waktu: '2026-11-21T16:40:00', pengguna: 'Wakil Dekan', aktivitas: 'Menyimpan draft keputusan [Kegiatan A]', tahap: 'Validasi' },
+  { waktu: '2026-11-20T11:30:00', pengguna: 'Wakil Dekan', aktivitas: 'Menyetujui proposal [Seminar Nasional]', tahap: 'Validasi' },
+  { waktu: '2026-11-18T13:45:00', pengguna: 'Staff Keuangan', aktivitas: 'Meminta revisi proposal [Kaderisasi]', tahap: 'Verifikasi' }];
+const tahapChip = t => ({ Pengajuan: 'chip-info', Verifikasi: 'chip-warning', Nota: 'chip-partial', Validasi: 'chip-success' })[t] || 'chip-neutral';
+%>
+<%- include('../partials/head', { pageTitle: 'Audit Log' }) %>
 
+<div class="app-shell">
+  <%- include('../partials/sidebar', { activeNav: 'audit' }) %>
+
+  <main class="main-content">
+    <%- include('../partials/topbar', { heading: 'Audit Log', subtitle: 'Jejak audit setiap tahap beserta waktu kejadian' }) %>
+
+    <div class="card">
+      <form method="get" class="filter-bar">
+        <div class="search-box">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input type="search" name="q" placeholder="Cari aktivitas..." aria-label="Cari aktivitas" />
+        </div>
+        <select name="aktivitas" class="filter-select" aria-label="Filter aktivitas" onchange="this.form.submit()">
+          <option value="">Semua Aktivitas</option>
+          <option value="pengajuan">Pengajuan</option>
+          <option value="verifikasi">Verifikasi</option>
+          <option value="validasi">Validasi</option>
+        </select>
+        <select name="tahap" class="filter-select" aria-label="Filter tahap" onchange="this.form.submit()">
+          <option value="">Semua Tahap</option>
+          <option value="Pengajuan">Pengajuan</option>
+          <option value="Verifikasi">Verifikasi</option>
+          <option value="Nota">Nota</option>
+          <option value="Validasi">Validasi</option>
+        </select>
+        <select name="periode" class="filter-select" aria-label="Filter periode" onchange="this.form.submit()">
+          <option value="">Periode</option>
+          <option value="2026-ganjil">Semester Ganjil 2026</option>
+        </select>
+      </form>
+
+      <div class="table-responsive">
+        <table class="data-table">
+          <thead><tr><th>Waktu</th><th>Pengguna</th><th>Aktivitas</th><th class="text-center">Tahap</th></tr></thead>
+          <tbody>
+            <% if (logs.length === 0) { %>
+              <tr><td colspan="4" class="text-center" style="color:#8c91aa; padding:28px;">Belum ada aktivitas tercatat.</td></tr>
+            <% } else { logs.forEach(function(l) { %>
+              <tr>
+                <td style="white-space:nowrap;"><%= fmt.formatDateTime(l.waktu) %></td>
+                <td><%= l.pengguna %></td>
+                <td><%= l.aktivitas %></td>
+                <td class="text-center"><span class="chip <%= tahapChip(l.tahap) %>"><%= l.tahap %></span></td>
+              </tr>
+            <% }) } %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+</div>
+
+<%- include('../partials/scripts') %>
