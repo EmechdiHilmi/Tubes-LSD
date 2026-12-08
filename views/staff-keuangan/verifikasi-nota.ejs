@@ -1,0 +1,105 @@
+<%
+const chipOf = s => ({ menunggu_verifikasi: ['chip-warning', 'Menunggu verifikasi'], terverifikasi: ['chip-success', 'Terverifikasi'], perlu_revisi: ['chip-partial', 'Perlu Revisi'], ditolak: ['chip-danger', 'Ditolak'] })[s] || ['chip-neutral', s];
+const fd = v => (fmt.formatDate ? fmt.formatDate(v) : fmt.formatDateTime(v));
+const fdt = v => fmt.formatDateTime(v);
+const n = locals.nota || {
+  id: 3, kode: 'Kegiatan B', nama_kegiatan: 'Seminar Capacity Building', tanggal_pelaksanaan: '2026-08-08',
+  ormawa_nama: 'BEM Fakultas Teknologi Informasi', ormawa_singkatan: 'BEM FTI', tanggal_unggah: '2026-11-22', status: 'menunggu_verifikasi',
+  proposal_nama: 'proposal_kegiatan-b.pdf', proposal_url: '#', catatan: '',
+  rab: [ { komponen: 'Konsumsi', keterangan: '80 x Rp. 20.000', disetujui: 1600000 },
+         { komponen: 'Sound System', keterangan: '1 Hari', disetujui: 750000 },
+         { komponen: 'Honor Narasumber', keterangan: '1 Orang', disetujui: 1100000 } ],
+  files: [ { nama: 'nota_konsumsi.jpg', komponen: 'Konsumsi', nominal: 1600000, url: '#' },
+           { nama: 'nota_soundsystem.pdf', komponen: 'Sound System', nominal: 750000, url: '#' },
+           { nama: 'nota_narasumber.jpg', komponen: 'Narasumber', nominal: 1100000, url: '#' } ] };
+const totalNota = n.files.reduce((s, f) => s + f.nominal, 0);
+const totalRab = n.rab.reduce((s, r) => s + r.disetujui, 0);
+const sesuai = totalNota === totalRab;
+const pending = n.status === 'menunggu_verifikasi';
+const c = pending ? ['chip-warning', 'Nota menunggu verifikasi'] : chipOf(n.status);
+const fileIcon = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>';
+%>
+<%- include('../partials/head', { pageTitle: 'Verifikasi Nota' }) %>
+
+<div class="app-shell">
+  <%- include('../partials/sidebar', { activeNav: 'nota' }) %>
+
+  <main class="main-content">
+    <%- include('../partials/topbar', { heading: 'Verifikasi Nota', backUrl: '/staff-keuangan/nota' }) %>
+
+    <div class="card">
+      <div class="proposal-header-row">
+        <div>
+          <h2>[<%= n.kode %>]</h2>
+          <div class="proposal-header-sub">Diajukan oleh <%= n.ormawa_nama %></div>
+          <div class="proposal-header-sub"><%= n.nama_kegiatan %> &middot; <%= fd(n.tanggal_pelaksanaan) %></div>
+        </div>
+        <div style="text-align:right;">
+          <span class="chip <%= c[0] %>"><%= c[1] %></span>
+          <div class="proposal-header-sub"><%= n.files.length %> nota diunggah oleh <%= n.ormawa_singkatan %> &middot; <%= fdt(n.tanggal_unggah) %></div>
+        </div>
+      </div>
+
+      <div class="info-boxes-grid">
+        <div class="info-box">
+          <span class="section-tag">Proposal &amp; RAB</span>
+          <div class="file-box">
+            <div class="file-info"><%- fileIcon %><span><%= n.proposal_nama %></span></div>
+            <a href="<%= n.proposal_url %>" target="_blank" rel="noopener" class="btn btn-soft btn-sm">Lihat</a>
+          </div>
+          <div class="table-responsive">
+            <table class="data-table">
+              <thead><tr><th>Komponen</th><th>Keterangan</th><th class="text-right">Disetujui (Rp)</th></tr></thead>
+              <tbody>
+                <% n.rab.forEach(function(r) { %>
+                  <tr><td><%= r.komponen %></td><td><%= r.keterangan %></td><td class="text-right"><%= fmt.formatRupiah(r.disetujui) %></td></tr>
+                <% }) %>
+                <tr class="total-row"><td colspan="2">Total RAB Disetujui</td><td class="text-right"><%= fmt.formatRupiah(totalRab) %></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="info-box">
+          <span class="section-tag">Nota Belanja</span>
+          <div class="table-responsive">
+            <table class="data-table">
+              <thead><tr><th>File Nota</th><th>Komponen</th><th class="text-right">Nominal</th><th class="text-center">Aksi</th></tr></thead>
+              <tbody>
+                <% n.files.forEach(function(f) { %>
+                  <tr>
+                    <td><%= f.nama %></td><td><%= f.komponen %></td><td class="text-right"><%= fmt.formatRupiah(f.nominal) %></td>
+                    <td class="text-center"><a href="<%= f.url %>" target="_blank" rel="noopener" class="btn btn-soft btn-sm">Lihat</a></td>
+                  </tr>
+                <% }) %>
+                <tr class="total-row">
+                  <td colspan="2">Total Nota</td>
+                  <td class="text-right"><%= fmt.formatRupiah(totalNota) %></td>
+                  <td class="text-center"><span class="chip <%= sesuai ? 'chip-success' : 'chip-danger' %>"><%= sesuai ? 'Sesuai RAB' : 'Tidak sesuai RAB' %></span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <form method="post" action="/staff-keuangan/nota/<%= n.id %>/verifikasi">
+        <div class="staff-note-label">Catatan Staff Keuangan</div>
+        <textarea name="catatan" class="rab-input" style="height:96px; padding:10px 12px; resize:vertical;" placeholder="Tambahkan catatan verifikasi..." <%= pending ? '' : 'readonly' %>><%= n.catatan || '' %></textarea>
+
+        <% if (pending) { %>
+          <div class="validation-actions-bar">
+            <span class="draft-status-text"></span>
+            <div class="action-buttons-right">
+              <button type="submit" name="keputusan" value="tolak" class="btn btn-outline btn-lg">Tolak</button>
+              <button type="submit" name="keputusan" value="revisi" class="btn btn-soft btn-lg">Minta Revisi</button>
+              <button type="submit" name="keputusan" value="setuju" class="btn btn-primary btn-lg">Setujui</button>
+            </div>
+          </div>
+        <% } %>
+      </form>
+    </div>
+  </main>
+</div>
+
+<%- include('../partials/scripts') %>

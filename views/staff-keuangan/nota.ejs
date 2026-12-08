@@ -1,0 +1,87 @@
+<%
+const chipOf = s => ({ menunggu_verifikasi: ['chip-warning', 'Menunggu verifikasi'], terverifikasi: ['chip-success', 'Terverifikasi'], perlu_revisi: ['chip-partial', 'Perlu Revisi'], ditolak: ['chip-danger', 'Ditolak'] })[s] || ['chip-neutral', s];
+const fd = v => (fmt.formatDate ? fmt.formatDate(v) : fmt.formatDateTime(v));
+const fdt = v => fmt.formatDateTime(v);
+const ormawaList = locals.ormawaList || ['BEM FTI', 'HMSI', 'HMIF', 'HMTI', 'UKM Seni'];
+const stats = locals.stats || { total: 3, menunggu: 2, terverifikasi: 1, perluRevisi: 0 };
+const notas = locals.notas || [
+  { id: 3, kode: 'Kegiatan B', ormawa_singkatan: 'BEM FTI', tanggal_unggah: '2026-11-22', total_nota: 3450000, status: 'menunggu_verifikasi' },
+  { id: 4, kode: 'Seminar Nasional', ormawa_singkatan: 'HMIF', tanggal_unggah: '2026-11-20', total_nota: 6150000, status: 'menunggu_verifikasi' },
+  { id: 6, kode: 'Bakti Sosial', ormawa_singkatan: 'HMTI', tanggal_unggah: '2026-07-25', total_nota: 2800000, status: 'terverifikasi' }];
+%>
+<%- include('../partials/head', { pageTitle: 'Nota Belanja' }) %>
+
+<div class="app-shell">
+  <%- include('../partials/sidebar', { activeNav: 'nota' }) %>
+
+  <main class="main-content">
+    <%- include('../partials/topbar', { heading: 'Nota Belanja', subtitle: 'Nota belanja yang diunggah Pengurus Ormawa' }) %>
+
+    <section class="stats-grid-4">
+      <div class="stat-card"><div class="stat-card-label">Total Nota</div><div class="stat-card-value"><%= stats.total %></div></div>
+      <a href="?status=menunggu_verifikasi" class="stat-card"><div class="stat-card-label">Menunggu Verifikasi</div><div class="stat-card-value"><%= stats.menunggu %></div></a>
+      <a href="?status=terverifikasi" class="stat-card"><div class="stat-card-label">Terverifikasi</div><div class="stat-card-value"><%= stats.terverifikasi %></div></a>
+      <a href="?status=perlu_revisi" class="stat-card"><div class="stat-card-label">Perlu Revisi</div><div class="stat-card-value"><%= stats.perluRevisi %></div></a>
+    </section>
+
+    <div class="card">
+      <form method="get" class="filter-bar">
+        <div class="search-box">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input type="search" name="q" placeholder="Cari nama kegiatan atau organisasi..." aria-label="Cari nama kegiatan atau organisasi" />
+        </div>
+        <select name="status" class="filter-select" aria-label="Filter status" onchange="this.form.submit()">
+          <option value="">Semua Status</option>
+          <option value="menunggu_verifikasi">Menunggu verifikasi</option>
+          <option value="terverifikasi">Terverifikasi</option>
+          <option value="perlu_revisi">Perlu Revisi</option>
+          <option value="ditolak">Ditolak</option>
+        </select>
+        <select name="ormawa" class="filter-select" aria-label="Filter organisasi" onchange="this.form.submit()">
+          <option value="">Semua Organisasi</option>
+          <% ormawaList.forEach(function(o) { %><option value="<%= o %>"><%= o %></option><% }) %>
+        </select>
+        <select name="periode" class="filter-select" aria-label="Filter periode" onchange="this.form.submit()">
+          <option value="">Periode</option>
+          <option value="2026-ganjil">Semester Ganjil 2026</option>
+        </select>
+        <select name="urut" class="filter-select" aria-label="Urutkan" onchange="this.form.submit()">
+          <option value="terbaru">Urutkan: Terbaru</option>
+          <option value="terlama">Urutkan: Terlama</option>
+        </select>
+      </form>
+
+      <div class="table-responsive">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Nama Kegiatan</th><th>Organisasi</th><th>Tanggal Unggah</th><th>Total Nota (Rp)</th>
+              <th class="text-center">Status</th><th class="text-center">Aksi</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% if (notas.length === 0) { %>
+              <tr><td colspan="6" class="text-center" style="color:#8c91aa; padding:28px;">Belum ada nota belanja yang diunggah.</td></tr>
+            <% } else { notas.forEach(function(n) { const c = chipOf(n.status); const pending = n.status === 'menunggu_verifikasi'; %>
+              <tr>
+                <td style="font-weight:600;">[<%= n.kode %>]</td>
+                <td><%= n.ormawa_singkatan %></td>
+                <td><%= fd(n.tanggal_unggah) %></td>
+                <td><%= fmt.formatRupiah(n.total_nota) %></td>
+                <td class="text-center"><span class="chip <%= c[0] %>"><%= c[1] %></span></td>
+                <td class="text-center"><a href="/staff-keuangan/nota/<%= n.id %>/verifikasi" class="btn <%= pending ? 'btn-primary' : 'btn-outline' %> btn-sm"><%= pending ? 'Verifikasi' : 'Detail' %></a></td>
+              </tr>
+            <% }) } %>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="pagination-bar">
+        <span>Menampilkan 1–<%= notas.length %> dari <%= stats.total %> nota</span>
+        <div class="pagination-pages"><a href="?page=1" class="page-btn active">1</a></div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<%- include('../partials/scripts') %>
