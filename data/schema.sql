@@ -15,9 +15,10 @@ CREATE TABLE IF NOT EXISTS users (
   email VARCHAR(150) NOT NULL UNIQUE,
   identifier VARCHAR(64) NOT NULL UNIQUE COMMENT 'NIP atau NIM',
   password_hash VARCHAR(255) NOT NULL,
-  role ENUM('ormawa', 'staff_keuangan', 'wakil_dekan') NOT NULL,
+  role ENUM('ormawa', 'staff_keuangan', 'wakil_dekan', 'sistem') NOT NULL,
   ormawa_id INT NULL,
   avatar_initials VARCHAR(8) NOT NULL DEFAULT 'US',
+  is_active TINYINT(1) NOT NULL DEFAULT 1,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT fk_users_ormawa FOREIGN KEY (ormawa_id) REFERENCES ormawa(id) ON DELETE SET NULL
 );
@@ -26,6 +27,7 @@ CREATE TABLE IF NOT EXISTS proposals (
   id INT AUTO_INCREMENT PRIMARY KEY,
   kode VARCHAR(64) NOT NULL,
   nama_kegiatan VARCHAR(200) NOT NULL,
+  deskripsi TEXT NULL,
   ormawa_id INT NOT NULL,
   pengaju_id INT NOT NULL,
   tanggal_pelaksanaan DATE NOT NULL,
@@ -76,13 +78,17 @@ CREATE TABLE IF NOT EXISTS rab_items (
 CREATE TABLE IF NOT EXISTS nota_belanja (
   id INT AUTO_INCREMENT PRIMARY KEY,
   proposal_id INT NOT NULL,
+  komponen VARCHAR(150) NULL,
   file_pdf VARCHAR(255) NOT NULL,
+  nama_file_asli VARCHAR(255) NULL,
   nominal_nota BIGINT NOT NULL DEFAULT 0,
   status ENUM('menunggu', 'terverifikasi', 'revisi', 'ditolak') NOT NULL DEFAULT 'menunggu',
   catatan_staff TEXT NULL,
+  verified_by INT NULL,
   uploaded_at DATETIME NOT NULL,
   verified_at DATETIME NULL,
-  CONSTRAINT fk_nota_proposal FOREIGN KEY (proposal_id) REFERENCES proposals(id) ON DELETE CASCADE
+  CONSTRAINT fk_nota_proposal FOREIGN KEY (proposal_id) REFERENCES proposals(id) ON DELETE CASCADE,
+  CONSTRAINT fk_nota_verifier FOREIGN KEY (verified_by) REFERENCES users(id) ON DELETE SET NULL
 );
 
 CREATE TABLE IF NOT EXISTS audit_logs (
@@ -92,6 +98,7 @@ CREATE TABLE IF NOT EXISTS audit_logs (
   pengguna_label VARCHAR(120) NOT NULL,
   role_pengguna VARCHAR(40) NOT NULL,
   aktivitas VARCHAR(255) NOT NULL,
+  catatan TEXT NULL,
   tahap ENUM('Pengajuan', 'Verifikasi', 'Validasi', 'Nota', 'Sistem') NOT NULL,
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT fk_audit_proposal FOREIGN KEY (proposal_id) REFERENCES proposals(id) ON DELETE SET NULL,
@@ -101,11 +108,18 @@ CREATE TABLE IF NOT EXISTS audit_logs (
 CREATE TABLE IF NOT EXISTS notifications (
   id INT AUTO_INCREMENT PRIMARY KEY,
   user_id INT NULL,
-  role_target ENUM('ormawa', 'staff_keuangan', 'wakil_dekan') NOT NULL,
+  role_target ENUM('ormawa', 'staff_keuangan', 'wakil_dekan', 'sistem') NOT NULL,
   proposal_id INT NULL,
+  tipe VARCHAR(40) NULL DEFAULT 'status',
   pesan VARCHAR(255) NOT NULL,
   is_read TINYINT(1) NOT NULL DEFAULT 0,
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT fk_notif_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
   CONSTRAINT fk_notif_proposal FOREIGN KEY (proposal_id) REFERENCES proposals(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS system_settings (
+  setting_key VARCHAR(64) PRIMARY KEY,
+  setting_value VARCHAR(255) NOT NULL,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 );

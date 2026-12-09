@@ -5,8 +5,12 @@ const session = require('express-session');
 
 const { initDatabase, getMode } = require('./lib/db');
 const { attachUserContext } = require('./lib/authMiddleware');
+const { runNotaDeadlineReminders } = require('./lib/store');
 const authRoutes = require('./routes/auth');
 const wakilDekanRoutes = require('./routes/wakilDekan');
+const staffKeuanganRoutes = require('./routes/staffKeuangan');
+const ormawaRoutes = require('./routes/ormawa');
+const sistemRoutes = require('./routes/sistem');
 
 async function createApp() {
   await initDatabase();
@@ -35,6 +39,9 @@ async function createApp() {
 
   app.use('/', authRoutes);
   app.use('/wakil-dekan', wakilDekanRoutes);
+  app.use('/staff-keuangan', staffKeuanganRoutes);
+  app.use('/ormawa', ormawaRoutes);
+  app.use('/sistem', sistemRoutes);
 
   app.use((req, res) => {
     res.status(404).render('error', {
@@ -61,7 +68,20 @@ async function createApp() {
 if (require.main === module) {
   const port = Number(process.env.PORT || 3000);
   createApp()
-    .then((app) => {
+    .then(async (app) => {
+      try {
+        await runNotaDeadlineReminders({ actorLabel: 'Sistem Otomatis', force: false });
+      } catch (e) {
+        console.warn('[Sistem Reminder] Gagal menjalankan pengecekan awal:', e.message);
+      }
+
+      const timer = setInterval(() => {
+        runNotaDeadlineReminders({ actorLabel: 'Sistem Otomatis', force: false }).catch((e) => {
+          console.warn('[Sistem Reminder] Error terjadwal:', e.message);
+        });
+      }, 60 * 60 * 1000);
+      timer.unref();
+
       app.listen(port, () => {
         console.log(`DanaOrmawa berjalan di http://localhost:${port} (mode: ${getMode()})`);
       });

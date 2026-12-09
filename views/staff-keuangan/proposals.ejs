@@ -1,92 +1,147 @@
-<%
-const chipOf = s => ({ menunggu_verifikasi: ['chip-warning', 'Menunggu verifikasi'], terverifikasi: ['chip-info', 'Terverifikasi'], perlu_revisi: ['chip-partial', 'Perlu Revisi'], ditolak: ['chip-danger', 'Ditolak'] })[s] || ['chip-neutral', s];
-const fd = v => (fmt.formatDate ? fmt.formatDate(v) : fmt.formatDateTime(v));
-const fdt = v => fmt.formatDateTime(v);
-const ormawaList = locals.ormawaList || ['BEM FTI', 'HMSI', 'HMIF', 'HMTI', 'UKM Seni'];
-const proposals = locals.proposals || [
-  { id: 1, kode: 'LKMM-TD', ormawa_singkatan: 'BEM FTI', tanggal_pengajuan: '2026-11-12', total_diajukan: 4500000, status: 'menunggu_verifikasi' },
-  { id: 2, kode: 'Kaderisasi', ormawa_singkatan: 'HMSI', tanggal_pengajuan: '2026-11-10', total_diajukan: 7150000, status: 'menunggu_verifikasi' },
-  { id: 3, kode: 'Kegiatan A', ormawa_singkatan: 'UKM Seni', tanggal_pengajuan: '2026-11-05', total_diajukan: 10300000, status: 'terverifikasi' },
-  { id: 4, kode: 'Seminar Nasional', ormawa_singkatan: 'HMIF', tanggal_pengajuan: '2026-10-28', total_diajukan: 6200000, status: 'terverifikasi' },
-  { id: 5, kode: 'Kegiatan B', ormawa_singkatan: 'BEM FTI', tanggal_pengajuan: '2026-08-08', total_diajukan: 3450000, status: 'terverifikasi' },
-  { id: 6, kode: 'Bakti Sosial', ormawa_singkatan: 'HMTI', tanggal_pengajuan: '2026-07-15', total_diajukan: 2800000, status: 'terverifikasi' }];
-const stats = locals.stats || { menungguVerifikasi: 5, notaPerluVerifikasi: 2, terverifikasi: 16, ditolak: 1 };
-const pg = locals.pagination || { from: 1, to: proposals.length, total: 14, pages: 3, current: 1 };
-%>
 <%- include('../partials/head', { pageTitle: 'Daftar Proposal' }) %>
 
 <div class="app-shell">
   <%- include('../partials/sidebar', { activeNav: 'proposals' }) %>
 
   <main class="main-content">
-    <%- include('../partials/topbar', { heading: 'Daftar Proposal', subtitle: 'Seluruh proposal anggaran dari Pengurus Ormawa' }) %>
+    <%- include('../partials/topbar', {
+      heading: 'Daftar Proposal',
+      subtitle: 'Seluruh proposal anggaran dari Pengurus Ormawa'
+    }) %>
 
     <section class="stats-grid-4">
-      <a href="/staff-keuangan/proposals?status=menunggu_verifikasi" class="stat-card"><div class="stat-card-label">Menunggu Verifikasi</div><div class="stat-card-value"><%= stats.menungguVerifikasi %></div></a>
-      <a href="/staff-keuangan/nota?status=menunggu_verifikasi" class="stat-card"><div class="stat-card-label">Nota Perlu Verifikasi</div><div class="stat-card-value"><%= stats.notaPerluVerifikasi %></div></a>
-      <a href="/staff-keuangan/proposals?status=terverifikasi" class="stat-card"><div class="stat-card-label">Terverifikasi</div><div class="stat-card-value"><%= stats.terverifikasi %></div></a>
-      <a href="/staff-keuangan/proposals?status=ditolak" class="stat-card"><div class="stat-card-label">Ditolak</div><div class="stat-card-value"><%= stats.ditolak %></div></a>
+      <a href="/staff-keuangan/proposals?status=menunggu_verifikasi" class="stat-card">
+        <div class="stat-card-label">Menunggu Verifikasi</div>
+        <div class="stat-card-value"><%= stats.menungguVerifikasi %></div>
+      </a>
+      <a href="/staff-keuangan/nota?status=menunggu" class="stat-card">
+        <div class="stat-card-label">Nota Perlu Verifikasi</div>
+        <div class="stat-card-value"><%= stats.notaPerluVerifikasi %></div>
+      </a>
+      <a href="/staff-keuangan/proposals?status=terverifikasi" class="stat-card">
+        <div class="stat-card-label">Terverifikasi</div>
+        <div class="stat-card-value"><%= stats.terverifikasi %></div>
+      </a>
+      <a href="/staff-keuangan/proposals?status=ditolak" class="stat-card">
+        <div class="stat-card-label">Ditolak</div>
+        <div class="stat-card-value"><%= stats.ditolak %></div>
+      </a>
     </section>
 
-    <div class="card">
-      <form method="get" class="filter-bar">
+    <section class="card">
+      <form method="GET" action="/staff-keuangan/proposals" class="filter-bar">
         <div class="search-box">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-          <input type="search" name="q" placeholder="Cari nama kegiatan atau organisasi..." aria-label="Cari nama kegiatan atau organisasi" />
+          <input
+            type="search"
+            name="search"
+            value="<%= filters.search %>"
+            placeholder="Cari nama kegiatan atau organisasi..."
+          />
         </div>
-        <select name="status" class="filter-select" aria-label="Filter status" onchange="this.form.submit()">
-          <option value="">Semua Status</option>
-          <option value="menunggu_verifikasi">Menunggu verifikasi</option>
-          <option value="terverifikasi">Terverifikasi</option>
-          <option value="perlu_revisi">Perlu Revisi</option>
-          <option value="ditolak">Ditolak</option>
+
+        <select name="status" class="filter-select" onchange="this.form.submit()">
+          <option value="all" <%= filters.status === 'all' ? 'selected' : '' %>>Semua Status</option>
+          <option value="menunggu_verifikasi" <%= filters.status === 'menunggu_verifikasi' ? 'selected' : '' %>>Menunggu verifikasi</option>
+          <option value="revisi_staff" <%= filters.status === 'revisi_staff' ? 'selected' : '' %>>Perlu Revisi</option>
+          <option value="terverifikasi" <%= filters.status === 'terverifikasi' ? 'selected' : '' %>>Terverifikasi (Ke Wakil Dekan)</option>
+          <option value="disetujui" <%= filters.status === 'disetujui' ? 'selected' : '' %>>Disetujui Wakil Dekan</option>
+          <option value="disetujui_sebagian" <%= filters.status === 'disetujui_sebagian' ? 'selected' : '' %>>Disetujui Sebagian</option>
+          <option value="ditolak" <%= filters.status === 'ditolak' ? 'selected' : '' %>>Ditolak</option>
         </select>
-        <select name="ormawa" class="filter-select" aria-label="Filter organisasi" onchange="this.form.submit()">
-          <option value="">Semua Organisasi</option>
-          <% ormawaList.forEach(function(o) { %><option value="<%= o %>"><%= o %></option><% }) %>
+
+        <select name="ormawaId" class="filter-select" onchange="this.form.submit()">
+          <option value="all" <%= filters.ormawaId === 'all' ? 'selected' : '' %>>Semua Organisasi</option>
+          <% ormawaList.forEach(function(o) { %>
+            <option value="<%= o.id %>" <%= String(filters.ormawaId) === String(o.id) ? 'selected' : '' %>>
+              <%= o.singkatan %>
+            </option>
+          <% }) %>
         </select>
-        <select name="periode" class="filter-select" aria-label="Filter periode" onchange="this.form.submit()">
-          <option value="">Periode</option>
-          <option value="2026-ganjil">Semester Ganjil 2026</option>
+
+        <select name="periode" class="filter-select" onchange="this.form.submit()">
+          <option value="all" <%= filters.periode === 'all' ? 'selected' : '' %>>Semua Periode</option>
+          <option value="Semester Ganjil 2026" <%= filters.periode === 'Semester Ganjil 2026' ? 'selected' : '' %>>Semester Ganjil 2026</option>
+          <option value="Semester Genap 2026" <%= filters.periode === 'Semester Genap 2026' ? 'selected' : '' %>>Semester Genap 2026</option>
         </select>
-        <select name="urut" class="filter-select" aria-label="Urutkan" onchange="this.form.submit()">
-          <option value="terbaru">Urutkan: Terbaru</option>
-          <option value="terlama">Urutkan: Terlama</option>
+
+        <select name="sort" class="filter-select" onchange="this.form.submit()">
+          <option value="terbaru" <%= filters.sort === 'terbaru' ? 'selected' : '' %>>Urutkan: Terbaru</option>
+          <option value="terlama" <%= filters.sort === 'terlama' ? 'selected' : '' %>>Urutkan: Terlama</option>
+          <option value="rab_terbesar" <%= filters.sort === 'rab_terbesar' ? 'selected' : '' %>>RAB Terbesar</option>
+          <option value="rab_terkecil" <%= filters.sort === 'rab_terkecil' ? 'selected' : '' %>>RAB Terkecil</option>
         </select>
+
+        <button type="submit" class="btn btn-soft">Terapkan</button>
       </form>
 
       <div class="table-responsive">
         <table class="data-table">
           <thead>
             <tr>
-              <th>Nama Kegiatan</th><th>Organisasi</th><th>Tanggal Pengajuan</th><th>Total RAB (Rp)</th>
-              <th class="text-center">Status</th><th class="text-center">Aksi</th>
+              <th>Nama Kegiatan</th>
+              <th>Organisasi</th>
+              <th>Tanggal Pengajuan</th>
+              <th>Total RAB (Rp)</th>
+              <th class="text-center">Status</th>
+              <th class="text-center">Aksi</th>
             </tr>
           </thead>
           <tbody>
-            <% if (proposals.length === 0) { %>
-              <tr><td colspan="6" class="text-center" style="color:#8c91aa; padding:28px;">Belum ada proposal yang sesuai.</td></tr>
-            <% } else { proposals.forEach(function(p) { const c = chipOf(p.status); const pending = p.status === 'menunggu_verifikasi'; %>
+            <% if (result.rows.length === 0) { %>
               <tr>
-                <td style="font-weight:600;">[<%= p.kode %>]</td>
+                <td colspan="6" class="text-center" style="color:#8c91aa; padding:28px;">
+                  Tidak ada proposal yang sesuai dengan filter.
+                </td>
+              </tr>
+            <% } else { result.rows.forEach(function(p) {
+                 const meta = fmt.getStatusMeta(p.status);
+                 const pending = p.status === 'menunggu_verifikasi';
+            %>
+              <tr>
+                <td>
+                  <div style="font-weight:600;"><%= p.kode %></div>
+                  <div style="font-size:12.5px; color:#555a7a;"><%= p.nama_kegiatan %></div>
+                </td>
                 <td><%= p.ormawa_singkatan %></td>
-                <td><%= fd(p.tanggal_pengajuan) %></td>
+                <td><%= fmt.formatDateLong(p.tanggal_pengajuan) %></td>
                 <td><%= fmt.formatRupiah(p.total_diajukan) %></td>
-                <td class="text-center"><span class="chip <%= c[0] %>"><%= c[1] %></span></td>
-                <td class="text-center"><a href="/staff-keuangan/proposals/<%= p.id %>/verifikasi" class="btn <%= pending ? 'btn-primary' : 'btn-outline' %> btn-sm"><%= pending ? 'Verifikasi' : 'Detail' %></a></td>
+                <td class="text-center"><span class="chip <%= meta.chipClass %>"><%= meta.label %></span></td>
+                <td class="text-center">
+                  <a href="/staff-keuangan/proposals/<%= p.id %>/verifikasi" class="btn <%= pending ? 'btn-primary' : 'btn-outline' %> btn-sm">
+                    <%= pending ? 'Verifikasi' : 'Detail' %>
+                  </a>
+                </td>
               </tr>
             <% }) } %>
           </tbody>
         </table>
       </div>
 
+      <%
+        const startIdx = result.total === 0 ? 0 : (result.page - 1) * result.pageSize + 1;
+        const endIdx = Math.min(result.page * result.pageSize, result.total);
+        function pageLink(pg) {
+          const params = new URLSearchParams({
+            search: filters.search || '',
+            status: filters.status || 'all',
+            ormawaId: filters.ormawaId || 'all',
+            periode: filters.periode || 'all',
+            sort: filters.sort || 'terbaru',
+            page: String(pg),
+          });
+          return '/staff-keuangan/proposals?' + params.toString();
+        }
+      %>
       <div class="pagination-bar">
-        <span>Menampilkan <%= pg.from %>–<%= pg.to %> dari <%= pg.total %> proposal</span>
+        <span>Menampilkan <%= startIdx %>–<%= endIdx %> dari <%= result.total %> proposal</span>
         <div class="pagination-pages">
-          <% for (let i = 1; i <= pg.pages; i++) { %><a href="?page=<%= i %>" class="page-btn <%= i === pg.current ? 'active' : '' %>"><%= i %></a><% } %>
+          <% for (let pg = 1; pg <= result.totalPages; pg++) { %>
+            <a href="<%= pageLink(pg) %>" class="page-btn <%= pg === result.page ? 'active' : '' %>"><%= pg %></a>
+          <% } %>
         </div>
       </div>
-    </div>
+    </section>
   </main>
 </div>
 

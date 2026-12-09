@@ -2,7 +2,6 @@
 
 <div class="login-page">
   <section class="login-brand">
-    <!-- Tempat gambar logo (tambahkan <img> di sini jika diperlukan) -->
     <div class="login-logo">DanaOrmawa</div>
   </section>
 
@@ -13,6 +12,9 @@
 
       <% if (error) { %>
         <div class="alert-error" role="alert"><%= error %></div>
+      <% } %>
+      <% if (typeof success !== 'undefined' && success) { %>
+        <div class="alert-success" role="status"><%= success %></div>
       <% } %>
 
       <form action="/login" method="POST">
@@ -61,7 +63,10 @@
       </form>
 
       <p class="login-footer-note">
-        Berlaku untuk Pengurus Ormawa, Staff Keuangan, dan Wakil Dekan.
+        Belum punya akun Ormawa? <a href="/register" class="link-btn">Daftar Akun</a>
+      </p>
+      <p class="login-footer-note" style="margin-top:8px;">
+        Berlaku untuk Pengurus Ormawa, Staff Keuangan, Wakil Dekan, dan Sistem.
       </p>
     </div>
   </section>
@@ -74,12 +79,13 @@
       <button type="button" class="modal-close" data-close-modal>&times;</button>
     </div>
     <p style="font-size:14px; color:#555a7a; margin-bottom:14px;">
-      Silakan hubungi admin fakultas untuk reset kata sandi, atau gunakan akun uji berikut pada lingkungan pengembangan:
+      Silakan hubungi administrator sistem untuk reset kata sandi, atau gunakan akun uji berikut pada lingkungan pengembangan:
     </p>
     <div style="background:#f8f9fc; border:1px solid #e1e3f0; border-radius:8px; padding:14px; font-size:13.5px; line-height:1.7;">
       <div><strong>Wakil Dekan:</strong> <code>wakildekan@kampus.ac.id</code> (NIP: <code>197804152005011001</code>)</div>
       <div><strong>Staff Keuangan:</strong> <code>keuangan@kampus.ac.id</code> (NIP: <code>198906202014022003</code>)</div>
       <div><strong>Pengurus Ormawa:</strong> <code>bemfti@ormawa.ac.id</code> (NIM: <code>2111521001</code>)</div>
+      <div><strong>Sistem:</strong> <code>sistem@kampus.ac.id</code> (NIP: <code>199001012020011001</code>)</div>
       <div style="margin-top:6px;"><strong>Kata Sandi Default:</strong> <code>password123</code></div>
     </div>
   </div>

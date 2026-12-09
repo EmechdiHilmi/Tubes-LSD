@@ -1,0 +1,106 @@
+<section class="card">
+  <form method="GET" action="<%= basePath %>/audit-log" class="filter-bar">
+    <div class="search-box">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input
+        type="text"
+        name="search"
+        value="<%= filters.search %>"
+        placeholder="Cari aktivitas..."
+      />
+    </div>
+
+    <select name="role" class="filter-select" onchange="this.form.submit()">
+      <option value="all" <%= filters.role === 'all' ? 'selected' : '' %>>Semua Aktivitas</option>
+      <option value="wakil_dekan" <%= filters.role === 'wakil_dekan' ? 'selected' : '' %>>Wakil Dekan</option>
+      <option value="staff_keuangan" <%= filters.role === 'staff_keuangan' ? 'selected' : '' %>>Staff Keuangan</option>
+      <option value="ormawa" <%= filters.role === 'ormawa' ? 'selected' : '' %>>Pengurus Ormawa</option>
+      <option value="sistem" <%= filters.role === 'sistem' ? 'selected' : '' %>>Sistem</option>
+    </select>
+
+    <% const tahapList = (typeof tahapOptions !== 'undefined' && tahapOptions) ? tahapOptions : ['Pengajuan', 'Verifikasi', 'Validasi', 'Nota', 'Sistem']; %>
+    <select name="tahap" class="filter-select" onchange="this.form.submit()">
+      <option value="all" <%= filters.tahap === 'all' ? 'selected' : '' %>>Semua Tahap</option>
+      <% tahapList.forEach(function(th) { %>
+        <option value="<%= th %>" <%= filters.tahap === th ? 'selected' : '' %>><%= th %></option>
+      <% }) %>
+    </select>
+
+    <select name="periode" class="filter-select" onchange="this.form.submit()">
+      <option value="all" <%= filters.periode === 'all' ? 'selected' : '' %>>Semua Periode</option>
+      <option value="Semester Ganjil 2026" <%= filters.periode === 'Semester Ganjil 2026' ? 'selected' : '' %>>Semester Ganjil 2026</option>
+      <option value="Semester Genap 2026" <%= filters.periode === 'Semester Genap 2026' ? 'selected' : '' %>>Semester Genap 2026</option>
+    </select>
+
+    <button type="submit" class="btn btn-soft">Cari</button>
+  </form>
+
+  <div class="table-responsive">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Waktu</th>
+          <th>Pengguna</th>
+          <th>Aktivitas</th>
+          <th>Tahap</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% if (result.rows.length === 0) { %>
+          <tr>
+            <td colspan="4" class="text-center" style="color:#8c91aa; padding:28px;">
+              Tidak ada catatan audit yang cocok.
+            </td>
+          </tr>
+        <% } else { %>
+          <% result.rows.forEach(function(log) {
+               const chipCls = log.tahap === 'Validasi'
+                 ? 'chip-info'
+                 : log.tahap === 'Verifikasi'
+                   ? 'chip-warning'
+                   : log.tahap === 'Nota'
+                     ? 'chip-success'
+                     : log.tahap === 'Sistem'
+                       ? 'chip-partial'
+                       : 'chip-neutral';
+          %>
+            <tr>
+              <td style="white-space:nowrap;"><%= fmt.formatDateTime(log.created_at) %></td>
+              <td style="font-weight:600;"><%= log.pengguna_label %></td>
+              <td>
+                <div><%= log.aktivitas %></div>
+                <% if (log.catatan) { %>
+                  <div style="font-size:12.5px; color:#555a7a; margin-top:2px;">Catatan: <%= log.catatan %></div>
+                <% } %>
+              </td>
+              <td><span class="chip <%= chipCls %>"><%= log.tahap %></span></td>
+            </tr>
+          <% }) %>
+        <% } %>
+      </tbody>
+    </table>
+  </div>
+
+  <%
+    const startIdx = result.total === 0 ? 0 : (result.page - 1) * result.pageSize + 1;
+    const endIdx = Math.min(result.page * result.pageSize, result.total);
+    function auditPageLink(pg) {
+      const params = new URLSearchParams({
+        search: filters.search || '',
+        role: filters.role || 'all',
+        tahap: filters.tahap || 'all',
+        periode: filters.periode || 'all',
+        page: String(pg),
+      });
+      return basePath + '/audit-log?' + params.toString();
+    }
+  %>
+  <div class="pagination-bar">
+    <span>Menampilkan <%= startIdx %>–<%= endIdx %> dari <%= result.total %> log</span>
+    <div class="pagination-pages">
+      <% for (let pg = 1; pg <= result.totalPages; pg++) { %>
+        <a href="<%= auditPageLink(pg) %>" class="page-btn <%= pg === result.page ? 'active' : '' %>"><%= pg %></a>
+      <% } %>
+    </div>
+  </div>
+</section>

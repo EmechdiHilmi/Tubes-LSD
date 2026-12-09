@@ -1,0 +1,143 @@
+<%- include('../partials/head', { pageTitle: 'Dashboard Sistem' }) %>
+
+<div class="app-shell">
+  <%- include('../partials/sidebar', { activeNav: 'dashboard' }) %>
+
+  <main class="main-content">
+    <%- include('../partials/topbar', {
+      heading: 'Dashboard Sistem',
+      subtitle: 'Pengelolaan otomasi, pengingat nota, pengguna, dan jejak audit DanaOrmawa'
+    }) %>
+
+    <% if (flashMessage) { %>
+      <div class="alert-success"><%= flashMessage %></div>
+    <% } %>
+
+    <section class="stats-grid-4">
+      <a href="/sistem/pengguna" class="stat-card">
+        <div class="stat-card-label">Total Pengguna</div>
+        <div class="stat-card-value"><%= stats.totalUsers %></div>
+      </a>
+      <div class="stat-card">
+        <div class="stat-card-label">Total Proposal</div>
+        <div class="stat-card-value"><%= stats.totalProposals %></div>
+      </div>
+      <a href="/sistem/pengingat" class="stat-card">
+        <div class="stat-card-label">Perlu Pengingat Nota</div>
+        <div class="stat-card-value"><%= stats.pendingNotaReminders %></div>
+        <div class="stat-card-sub"><%= stats.overdueNotaCount %> melewati batas waktu</div>
+      </a>
+      <a href="/sistem/audit-log" class="stat-card">
+        <div class="stat-card-label">Total Jejak Audit</div>
+        <div class="stat-card-value"><%= stats.totalAuditLogs %></div>
+      </a>
+    </section>
+
+    <section class="dashboard-grid">
+      <div class="card">
+        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:18px;">
+          <h2 class="card-title" style="margin-bottom:0;">Fungsi Otomasi Sistem</h2>
+          <form method="POST" action="/sistem/pengingat/jalankan">
+            <input type="hidden" name="redirectTo" value="dashboard" />
+            <button type="submit" class="btn btn-primary btn-sm">Jalankan Pengingat Nota</button>
+          </form>
+        </div>
+
+        <div class="table-responsive" style="margin-bottom:20px;">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Kode</th>
+                <th>Fungsi Otomatis Sistem</th>
+                <th class="text-center">Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td style="font-weight:600;">FR-17</td>
+                <td>Kalkulasi otomatis total RAB pada pengajuan dan validasi</td>
+                <td class="text-center"><span class="chip chip-success">Aktif</span></td>
+              </tr>
+              <tr>
+                <td style="font-weight:600;">FR-18</td>
+                <td>Generasi otomatis laporan serapan anggaran (RAB disetujui vs nota terverifikasi)</td>
+                <td class="text-center"><span class="chip chip-success">Aktif</span></td>
+              </tr>
+              <tr>
+                <td style="font-weight:600;">FR-19</td>
+                <td>Pencatatan audit trail per tahap beserta timestamp</td>
+                <td class="text-center"><span class="chip chip-success">Aktif</span></td>
+              </tr>
+              <tr>
+                <td style="font-weight:600;">FR-20</td>
+                <td>Pengiriman notifikasi perubahan status lintas role</td>
+                <td class="text-center"><span class="chip chip-success">Aktif</span></td>
+              </tr>
+              <tr>
+                <td style="font-weight:600;">FR-21</td>
+                <td>Pengingat otomatis batas waktu unggah nota belanja</td>
+                <td class="text-center">
+                  <span class="chip <%= settings.auto_reminder_enabled === 'true' ? 'chip-success' : 'chip-neutral' %>">
+                    <%= settings.auto_reminder_enabled === 'true' ? 'Aktif' : 'Nonaktif' %>
+                  </span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <form method="POST" action="/sistem/settings" style="background:#fafbfe; border:1px solid var(--border-card); border-radius:10px; padding:16px;">
+          <div style="font-weight:600; font-size:15px; margin-bottom:12px;">Konfigurasi Batas Waktu Unggah Nota</div>
+          <div style="display:flex; gap:16px; align-items:flex-end; flex-wrap:wrap;">
+            <div class="form-group" style="margin-bottom:0; min-width:220px;">
+              <label for="nota_deadline_days" style="font-size:13.5px;">Batas Waktu (Hari setelah kegiatan)</label>
+              <input
+                type="number"
+                id="nota_deadline_days"
+                name="nota_deadline_days"
+                class="rab-input"
+                min="1"
+                max="90"
+                value="<%= settings.nota_deadline_days %>"
+              />
+            </div>
+
+            <label class="checkbox-label" style="height:38px;">
+              <input type="checkbox" name="auto_reminder_enabled" value="1" <%= settings.auto_reminder_enabled === 'true' ? 'checked' : '' %> />
+              <span>Aktifkan pengingat otomatis</span>
+            </label>
+
+            <button type="submit" class="btn btn-outline">Simpan Konfigurasi</button>
+          </div>
+          <% if (settings.last_reminder_run_at) { %>
+            <div style="font-size:12.5px; color:var(--text-muted); margin-top:10px;">
+              Pemeriksaan pengingat terakhir: <%= fmt.formatDateTime(settings.last_reminder_run_at) %>
+            </div>
+          <% } %>
+        </form>
+      </div>
+
+      <div class="card">
+        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:18px;">
+          <h2 class="card-title" style="margin-bottom:0;">Aktivitas Terbaru</h2>
+          <a href="/sistem/audit-log" class="link-btn">Audit Log</a>
+        </div>
+        <div class="activity-list">
+          <% if (recentAudit.length === 0) { %>
+            <p style="color:#8c91aa; font-size:14px;">Belum ada aktivitas tercatat.</p>
+          <% } else { recentAudit.forEach(function(act) { %>
+            <div class="activity-item">
+              <span class="activity-dot"></span>
+              <div>
+                <div class="activity-text"><strong><%= act.pengguna_label %></strong> — <%= act.aktivitas %></div>
+                <div class="activity-time"><%= fmt.formatDateTime(act.created_at) %> (<%= act.tahap %>)</div>
+              </div>
+            </div>
+          <% }) } %>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<%- include('../partials/scripts') %>
