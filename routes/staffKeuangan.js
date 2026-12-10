@@ -11,8 +11,11 @@ const {
   listNotaForStaffKeuangan,
   getNotaDetailForStaffKeuangan,
   verifyNotaByStaff,
+  updateSystemSettings,
   listAuditLogs,
 } = require('../lib/store');
+const { getSettings } = require('../lib/db');
+const { mountNotificationRoutes } = require('./shared/notifications');
 const { AUDIT_SCOPE, mountLaporanRoutes, mountAuditRoute } = require('./shared/reportAudit');
 const format = require('../lib/format');
 
@@ -134,10 +137,11 @@ router.get('/nota', async (req, res, next) => {
       page = 1,
     } = req.query;
 
-    const [stats, ormawaList, result] = await Promise.all([
+    const [stats, ormawaList, result, settings] = await Promise.all([
       getNotaStats(),
       getOrmawaList(),
       listNotaForStaffKeuangan({ search, status, ormawaId, periode, sort, page, pageSize: 6 }),
+      getSettings(),
     ]);
 
     res.render('staff-keuangan/nota', {
@@ -146,10 +150,40 @@ router.get('/nota', async (req, res, next) => {
       stats,
       ormawaList,
       result,
+      settings,
       filters: { search, status, ormawaId, periode, sort },
+      flashMessage: req.query.saved === 'settings'
+        ? 'Konfigurasi batas waktu unggah nota berhasil diperbarui.'
+        : null,
+      errorMessage: req.query.error || null,
     });
   } catch (err) {
     next(err);
+  }
+});
+
+// Konfigurasi batas waktu unggah nota dikelola Staff Keuangan (sebelumnya di Admin).
+router.post('/settings', async (req, res, next) => {
+  try {
+    await updateSystemSettings(
+      {
+        nota_deadline_days: req.body.nota_deadline_days,
+        auto_reminder_enabled: req.body.auto_reminder_enabled ? 'true' : 'false',
+      },
+      req.session.user
+    );
+    if (req.headers.accept?.includes('application/json') || req.is('application/json')) {
+      return res.json({ ok: true });
+    }
+    return res.redirect('/staff-keuangan/nota?saved=settings');
+  } catch (err) {
+    if (err.statusCode === 400) {
+      if (req.headers.accept?.includes('application/json') || req.is('application/json')) {
+        return res.status(400).json({ ok: false, message: err.message });
+      }
+      return res.redirect(`/staff-keuangan/nota?error=${encodeURIComponent(err.message)}`);
+    }
+    return next(err);
   }
 });
 
@@ -203,5 +237,7 @@ router.post('/nota/:id/verifikasi', async (req, res, next) => {
 // Laporan serapan (FR-15/16) & audit log (FR-19) memakai route bersama dengan Wakil Dekan.
 mountLaporanRoutes(router, { basePath: '/staff-keuangan', viewPath: 'staff-keuangan/laporan' });
 mountAuditRoute(router, { basePath: '/staff-keuangan', viewPath: 'staff-keuangan/audit', role: 'staff_keuangan' });
+
+mountNotificationRoutes(router);
 
 module.exports = router;

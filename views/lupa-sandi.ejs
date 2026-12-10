@@ -1,0 +1,44 @@
+<%- include('partials/head', { pageTitle: 'Lupa Kata Sandi' }) %>
+
+<div class="login-page">
+  <section class="login-brand">
+    <div class="login-logo">DanaOrmawa</div>
+  </section>
+
+  <section class="login-form-panel">
+    <div class="login-card">
+      <h1>Lupa Kata Sandi</h1>
+
+      <% if (sent) { %>
+        <div class="alert-success" role="status">
+          Permintaan reset kata sandi telah diteruskan ke Admin.
+          Jika akun Anda terdaftar, Admin akan menetapkan kata sandi baru dan menyampaikannya kepada Anda.
+        </div>
+        <p class="login-desc">Setelah menerima kata sandi baru, silakan masuk dan simpan kata sandi tersebut dengan aman.</p>
+        <a href="/login" class="btn-primary-full" style="display:block; text-align:center; text-decoration:none;">Kembali ke Halaman Masuk</a>
+      <% } else { %>
+        <p class="login-desc">Masukkan email, NIP, atau NIM Anda. Permintaan akan dikirim ke Admin untuk direset.</p>
+
+        <% if (error) { %>
+          <div class="alert-error" role="alert"><%= error %></div>
+        <% } %>
+
+        <form action="/lupa-sandi" method="POST">
+          <div class="form-group">
+            <label for="identifier">Email / NIP / NIM</label>
+            <div class="input-icon-wrap">
+              <input type="text" id="identifier" name="identifier" placeholder="Masukkan email, NIP, atau NIM" value="<%= identifier %>" required autofocus />
+            </div>
+          </div>
+          <button type="submit" class="btn-primary-full">Kirim Permintaan ke Admin</button>
+        </form>
+
+        <p class="login-footer-note" style="margin-top:16px;">
+          Ingat kata sandi Anda? <a href="/login" class="link-btn">Masuk</a>
+        </p>
+      <% } %>
+    </div>
+  </section>
+</div>
+
+<%- include('partials/scripts') %>

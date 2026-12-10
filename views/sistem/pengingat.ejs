@@ -13,12 +13,27 @@
       <div class="alert-success"><%= flashMessage %></div>
     <% } %>
 
+    <% if (typeof errorMessage !== 'undefined' && errorMessage) { %>
+      <div class="alert-error"><%= errorMessage %></div>
+    <% } %>
+
+    <section class="card">
+      <h2 class="card-title">Pengumuman ke Seluruh Ormawa</h2>
+      <form method="POST" action="/sistem/pengumuman">
+        <div class="form-group">
+          <label for="pesan">Isi pengumuman (maks. 400 karakter)</label>
+          <textarea id="pesan" name="pesan" class="rab-input" maxlength="400" required style="height:84px; padding:10px 12px; resize:vertical;" placeholder="Tulis pengumuman yang akan muncul di notifikasi semua pengurus ormawa..."></textarea>
+        </div>
+        <button type="submit" class="btn btn-primary">Kirim ke Semua Ormawa</button>
+      </form>
+    </section>
+
     <section class="card">
       <div style="display:flex; align-items:center; justify-content:space-between; gap:14px; margin-bottom:18px; flex-wrap:wrap;">
         <div>
           <h2 class="card-title" style="margin-bottom:4px;">Daftar Proposal Belum Lengkap Nota</h2>
           <p style="font-size:13.5px; color:var(--text-secondary);">
-            Batas waktu saat ini: <strong><%= reminderData.deadlineDays %> hari</strong> setelah tanggal pelaksanaan kegiatan.
+            Batas waktu saat ini: <strong><%= reminderData.deadlineDays %> hari</strong> setelah tanggal pelaksanaan kegiatan (diatur Staff Keuangan). Pengingat hanya dikirim ke ormawa pemilik proposal terkait.
           </p>
         </div>
         <form method="POST" action="/sistem/pengingat/jalankan">

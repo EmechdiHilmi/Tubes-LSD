@@ -35,10 +35,11 @@
       }
     });
 
+    const notifBase = notifDropdown.getAttribute('data-notif-base') || '/wakil-dekan/notifications';
     const markAllBtn = document.getElementById('markAllReadBtn');
     if (markAllBtn) {
       markAllBtn.addEventListener('click', async () => {
-        await fetch('/notifications/read-all', { method: 'POST' });
+        await fetch(`${notifBase}/read-all`, { method: 'POST' });
         document.querySelectorAll('.notif-item.unread').forEach((el) => el.classList.remove('unread'));
         const badge = document.getElementById('notifBadge');
         if (badge) badge.style.display = 'none';
@@ -49,44 +50,33 @@
       item.addEventListener('click', async () => {
         const id = item.getAttribute('data-notif-id');
         if (id) {
-          await fetch(`/notifications/${id}/read`, { method: 'POST' });
+          await fetch(`${notifBase}/${id}/read`, { method: 'POST' });
         }
       });
     });
   }
 
-  // PDF / Image Preview Modal
+  // PDF Preview Modal
   const pdfModal = document.getElementById('pdfPreviewModal');
   const pdfFrame = document.getElementById('pdfPreviewFrame');
-  const imgFrame = document.getElementById('imgPreviewFrame');
   const pdfTitle = document.getElementById('pdfPreviewTitle');
   const pdfDownloadLink = document.getElementById('pdfDownloadLink');
 
+  const imgFrame = document.getElementById('imgPreviewFrame');
   document.querySelectorAll('[data-pdf-url]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const url = btn.getAttribute('data-pdf-url');
-      const name = btn.getAttribute('data-pdf-name') || 'Dokumen Proposal';
-      if (pdfModal && (pdfFrame || imgFrame)) {
+      const name = btn.getAttribute('data-pdf-name') || 'Dokumen';
+      if (pdfModal && pdfFrame) {
+        const isImage = /\.(jpe?g|png|webp)$/i.test(url);
         pdfTitle.textContent = name;
-        const isImage = /\.(png|jpe?g|gif|webp)(\?.*)?$/i.test(url || '');
-        if (imgFrame && isImage) {
-          if (pdfFrame) {
-            pdfFrame.src = '';
-            pdfFrame.style.display = 'none';
-          }
-          imgFrame.src = url;
-          imgFrame.style.display = 'block';
-        } else {
-          if (imgFrame) {
-            imgFrame.src = '';
-            imgFrame.style.display = 'none';
-          }
-          if (pdfFrame) {
-            pdfFrame.src = url;
-            pdfFrame.style.display = 'block';
-          }
-        }
         if (pdfDownloadLink) pdfDownloadLink.href = url;
+        if (imgFrame) {
+          imgFrame.style.display = isImage ? 'block' : 'none';
+          imgFrame.src = isImage ? url : '';
+        }
+        pdfFrame.style.display = isImage ? 'none' : 'block';
+        pdfFrame.src = isImage ? '' : url;
         pdfModal.classList.add('open');
       }
     });
@@ -96,12 +86,200 @@
     btn.addEventListener('click', () => {
       const modal = btn.closest('.modal-backdrop');
       if (modal) modal.classList.remove('open');
-      if (modal === pdfModal) {
-        if (pdfFrame) pdfFrame.src = '';
-        if (imgFrame) imgFrame.src = '';
-      }
+      if (modal === pdfModal && pdfFrame) pdfFrame.src = '';
     });
   });
+
+
+  // ---------- Input nominal dengan pemisah ribuan (1500000 -> 1.500.000) ----------
+  function formatThousands(digits) {
+    return digits ? Number(digits).toLocaleString('id-ID') : '';
+  }
+
+  function attachCurrencyInput(input) {
+    if (!input || input.dataset.currencyBound) return;
+    input.dataset.currencyBound = '1';
+    const prefix = input.getAttribute('data-currency-prefix') || '';
+    const apply = () => {
+      const raw = input.value;
+      const caretFromEnd = raw.length - (input.selectionStart || 0);
+      const digits = raw.replace(/[^\d]/g, '').replace(/^0+(?=\d)/, '');
+      const formatted = digits ? prefix + formatThousands(digits) : '';
+      input.value = formatted;
+      const pos = Math.max(0, formatted.length - caretFromEnd);
+      try { input.setSelectionRange(pos, pos); } catch (e) { /* tipe input tidak mendukung */ }
+    };
+    input.addEventListener('input', apply);
+    if (input.value) apply();
+  }
+
+  function bindCurrencyInputs(root) {
+    (root || document).querySelectorAll('input[data-currency]').forEach(attachCurrencyInput);
+  }
+  window.bindCurrencyInputs = bindCurrencyInputs;
+  bindCurrencyInputs(document);
+
+  // ---------- Form Proposal Ormawa: tambah/hapus baris RAB, total, dokumen ----------
+  const proposalForm = document.getElementById('proposalForm');
+  if (proposalForm) {
+    const tbody = document.getElementById('rabTableBody');
+    const totalEl = document.getElementById('ormawaTotalRabDisplay');
+    const fileInput = document.getElementById('dokumen_pdf');
+    const fileLabel = document.getElementById('proposalFileLabel');
+    const submitField = document.getElementById('submitActionField');
+    const hasExistingDoc = proposalForm.getAttribute('data-has-doc') === 'true';
+
+    function recalcRab() {
+      let total = 0;
+      tbody.querySelectorAll('.rab-cost-input').forEach((inp) => { total += parseCurrency(inp.value); });
+      if (totalEl) totalEl.textContent = 'Total RAB : ' + formatRupiah(total);
+    }
+
+    function bindRow(row) {
+      bindCurrencyInputs(row);
+      const cost = row.querySelector('.rab-cost-input');
+      if (cost) cost.addEventListener('input', recalcRab);
+      const rm = row.querySelector('.btn-remove-rab');
+      if (rm) {
+        rm.addEventListener('click', () => {
+          if (tbody.querySelectorAll('.rab-row').length <= 1) {
+            row.querySelectorAll('input').forEach((i) => { i.value = ''; });
+          } else {
+            row.remove();
+          }
+          recalcRab();
+        });
+      }
+    }
+
+    tbody.querySelectorAll('.rab-row').forEach(bindRow);
+    document.getElementById('btnAddRabRow').addEventListener('click', () => {
+      const first = tbody.querySelector('.rab-row');
+      const row = first.cloneNode(true);
+      row.querySelectorAll('input').forEach((i) => { i.value = ''; delete i.dataset.currencyBound; });
+      tbody.appendChild(row);
+      bindRow(row);
+      row.querySelector('input').focus();
+    });
+
+    if (fileInput && fileLabel) {
+      fileInput.addEventListener('change', () => {
+        if (fileInput.files && fileInput.files[0]) fileLabel.textContent = fileInput.files[0].name;
+      });
+    }
+
+    proposalForm.addEventListener('submit', (e) => {
+      const isSubmit = submitField && submitField.value === 'submit';
+      if (isSubmit) {
+        const hasNewFile = fileInput && fileInput.files && fileInput.files.length > 0;
+        if (!hasNewFile && !hasExistingDoc) {
+          e.preventDefault();
+          showToast('Dokumen proposal anggaran (PDF) wajib diunggah sebelum mengajukan proposal.', true);
+          const dz = document.getElementById('proposalDropzone');
+          if (dz) { dz.classList.add('upload-dropzone-error'); dz.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+        }
+      }
+    });
+    recalcRab();
+  }
+
+  // ---------- Modal Unggah Nota (Ormawa) ----------
+  const notaModal = document.getElementById('uploadNotaModal');
+  if (notaModal) {
+    const notaForm = document.getElementById('uploadNotaForm');
+    const rowsBox = document.getElementById('notaRowsContainer');
+    const subtitle = document.getElementById('notaModalSubtitle');
+    let approvedItems = [];
+
+    function optionsHtml() {
+      const opts = approvedItems.map((it) =>
+        `<option value="${it.komponen.replace(/"/g, '&quot;')}" data-nominal="${Number(it.nominal) || 0}">${it.komponen}</option>`
+      );
+      return '<option value="">— Pilih komponen yang disetujui —</option>' + opts.join('');
+    }
+
+    function buildRow() {
+      const row = document.createElement('div');
+      row.className = 'nota-upload-row';
+      row.innerHTML =
+        '<div class="form-group"><label>Komponen Biaya (disetujui)</label>' +
+        '<select name="nota_komponen" class="filter-select nota-komponen-select" style="width:100%; height:38px;" required>' + optionsHtml() + '</select></div>' +
+        '<div class="form-group"><label>Nominal Nota (Rp)</label>' +
+        '<input type="text" name="nota_nominal" class="rab-input nota-nominal-input" inputmode="numeric" data-currency placeholder="Pilih komponen dulu" required />' +
+        '<small class="nota-approved-hint"></small></div>' +
+        '<div class="form-group"><label>File Nota (PDF/JPG/PNG)</label>' +
+        '<input type="file" name="nota_files" accept="application/pdf,image/jpeg,image/png,.pdf,.jpg,.jpeg,.png" required /></div>' +
+        '<button type="button" class="btn btn-danger-outline btn-sm btn-remove-nota" title="Hapus baris ini">Hapus</button>';
+      bindCurrencyInputs(row);
+
+      // Pilih komponen -> kolom nominal sebelahnya terisi otomatis dengan nominal yang disetujui.
+      // Nilainya tetap bisa diedit (mis. nominal di nota asli berbeda); jika sudah diedit manual,
+      // ganti komponen tidak menimpa angka yang diketik pengguna.
+      const selectEl = row.querySelector('.nota-komponen-select');
+      const nominalEl = row.querySelector('.nota-nominal-input');
+      const hintEl = row.querySelector('.nota-approved-hint');
+      nominalEl.addEventListener('input', () => { nominalEl.dataset.touched = '1'; });
+      selectEl.addEventListener('change', () => {
+        const opt = selectEl.options[selectEl.selectedIndex];
+        const approved = opt && opt.dataset.nominal ? Number(opt.dataset.nominal) : 0;
+        if (!approved) {
+          hintEl.textContent = '';
+          return;
+        }
+        hintEl.textContent = 'Disetujui: ' + formatRupiah(approved);
+        if (!nominalEl.dataset.touched || !nominalEl.value) {
+          nominalEl.value = formatThousands(String(approved));
+          delete nominalEl.dataset.touched;
+        }
+      });
+
+      row.querySelector('.btn-remove-nota').addEventListener('click', () => {
+        row.remove();
+        refreshRemoveButtons();
+      });
+      return row;
+    }
+
+    function refreshRemoveButtons() {
+      const rows = rowsBox.querySelectorAll('.nota-upload-row');
+      rows.forEach((r) => {
+        const btn = r.querySelector('.btn-remove-nota');
+        if (btn) btn.style.visibility = rows.length > 1 ? 'visible' : 'hidden';
+      });
+    }
+
+    function openNotaModal(btn) {
+      const pid = btn.getAttribute('data-proposal-id');
+      try { approvedItems = JSON.parse(btn.getAttribute('data-approved') || '[]'); } catch (e) { approvedItems = []; }
+      notaForm.action = `/ormawa/laporan/${pid}/nota`;
+      subtitle.textContent = `${btn.getAttribute('data-proposal-title') || ''} — Anggaran disetujui ${btn.getAttribute('data-budget') || ''}`;
+      rowsBox.innerHTML = '';
+      rowsBox.appendChild(buildRow());
+      refreshRemoveButtons();
+      notaModal.classList.add('open');
+    }
+
+    document.querySelectorAll('.btn-open-nota-modal').forEach((btn) => {
+      btn.addEventListener('click', () => openNotaModal(btn));
+    });
+
+    document.getElementById('btnAddNotaRow').addEventListener('click', () => {
+      rowsBox.appendChild(buildRow());
+      refreshRemoveButtons();
+    });
+
+    notaForm.addEventListener('submit', (e) => {
+      if (approvedItems.length === 0) {
+        e.preventDefault();
+        showToast('Tidak ada komponen biaya yang disetujui untuk proposal ini.', true);
+      }
+    });
+
+    if (window.__autoOpenNotaProposalId) {
+      const target = document.querySelector(`.btn-open-nota-modal[data-proposal-id="${window.__autoOpenNotaProposalId}"]`);
+      if (target) openNotaModal(target);
+    }
+  }
 
   // Validasi RAB interactive form
   const validasiForm = document.getElementById('validasiRabForm');
@@ -169,6 +347,7 @@
         nominalInput.addEventListener('input', () => {
           const val = parseCurrency(nominalInput.value);
           nominalInput.dataset.raw = String(val);
+          nominalInput.value = val ? 'Rp. ' + val.toLocaleString('id-ID') : '';
           recalculateTotals();
         });
         nominalInput.addEventListener('blur', () => {
@@ -306,107 +485,5 @@
     }
 
     recalculateTotals();
-  }
-
-  // Ormawa Dynamic RAB Form (FR-02 & FR-17)
-  const rabBody = document.getElementById('rabTableBody');
-  const btnAddRab = document.getElementById('btnAddRabRow');
-  const ormawaTotalEl = document.getElementById('ormawaTotalRabDisplay');
-
-  if (rabBody && ormawaTotalEl) {
-    function recalcOrmawaTotal() {
-      let sum = 0;
-      rabBody.querySelectorAll('.rab-cost-input').forEach((inp) => {
-        sum += Number(inp.value) || 0;
-      });
-      ormawaTotalEl.textContent = 'Total RAB : ' + formatRupiah(sum);
-    }
-
-    function bindRowEvents(row) {
-      const costInp = row.querySelector('.rab-cost-input');
-      if (costInp) costInp.addEventListener('input', recalcOrmawaTotal);
-
-      const delBtn = row.querySelector('.btn-remove-rab');
-      if (delBtn) {
-        delBtn.addEventListener('click', () => {
-          if (rabBody.querySelectorAll('.rab-row').length <= 1) {
-            showToast('Minimal satu baris komponen RAB harus tersedia.', true);
-            return;
-          }
-          row.remove();
-          recalcOrmawaTotal();
-        });
-      }
-    }
-
-    rabBody.querySelectorAll('.rab-row').forEach(bindRowEvents);
-    recalcOrmawaTotal();
-
-    if (btnAddRab) {
-      btnAddRab.addEventListener('click', () => {
-        const tr = document.createElement('tr');
-        tr.className = 'rab-row';
-        tr.innerHTML =
-          '<td><input type="text" name="komponen[]" class="rab-input" placeholder="Komponen" required /></td>' +
-          '<td style="width:170px;"><input type="number" name="biaya[]" class="rab-input rab-cost-input" min="0" step="1000" placeholder="0" required /></td>' +
-          '<td><input type="text" name="keterangan[]" class="rab-input" placeholder="Keterangan" /></td>' +
-          '<td class="text-center" style="width:95px;"><button type="button" class="btn btn-danger-outline btn-sm btn-remove-rab">Hapus</button></td>';
-        rabBody.appendChild(tr);
-        bindRowEvents(tr);
-      });
-    }
-  }
-
-  // Ormawa PDF upload label update
-  const pdfFileInput = document.getElementById('dokumen_pdf');
-  const pdfFileLabel = document.getElementById('proposalFileLabel');
-  const proposalDropzone = document.getElementById('proposalDropzone');
-  if (pdfFileInput && pdfFileLabel) {
-    pdfFileInput.addEventListener('change', () => {
-      if (pdfFileInput.files && pdfFileInput.files[0]) {
-        pdfFileLabel.textContent = 'File dipilih: ' + pdfFileInput.files[0].name;
-        if (proposalDropzone) proposalDropzone.classList.add('has-file');
-      }
-    });
-  }
-
-  // Ormawa Upload Nota Modal (FR-08)
-  const uploadNotaModal = document.getElementById('uploadNotaModal');
-  const uploadNotaForm = document.getElementById('uploadNotaForm');
-  const notaModalSubtitle = document.getElementById('notaModalSubtitle');
-  const notaRowsContainer = document.getElementById('notaRowsContainer');
-  const btnAddNotaRow = document.getElementById('btnAddNotaRow');
-
-  function openNotaModalForButton(btn) {
-    if (!uploadNotaModal || !uploadNotaForm) return;
-    const pid = btn.getAttribute('data-proposal-id');
-    const title = btn.getAttribute('data-proposal-title');
-    const budget = btn.getAttribute('data-budget');
-    uploadNotaForm.action = `/ormawa/laporan/${pid}/nota`;
-    if (notaModalSubtitle) {
-      notaModalSubtitle.textContent = `${title} (Anggaran Disetujui: ${budget})`;
-    }
-    uploadNotaModal.classList.add('open');
-  }
-
-  document.querySelectorAll('.btn-open-nota-modal').forEach((btn) => {
-    btn.addEventListener('click', () => openNotaModalForButton(btn));
-  });
-
-  if (btnAddNotaRow && notaRowsContainer) {
-    btnAddNotaRow.addEventListener('click', () => {
-      const div = document.createElement('div');
-      div.className = 'nota-upload-row';
-      div.innerHTML =
-        '<div class="form-group" style="margin-bottom:0;"><label style="font-size:13px;">Komponen Belanja</label><input type="text" name="nota_komponen" class="rab-input" placeholder="Komponen" required /></div>' +
-        '<div class="form-group" style="margin-bottom:0;"><label style="font-size:13px;">Nominal Nota (Rp)</label><input type="number" name="nota_nominal" class="rab-input" min="1" placeholder="500000" required /></div>' +
-        '<div class="form-group" style="margin-bottom:0;"><label style="font-size:13px;">File Nota (PDF/JPG/PNG)</label><input type="file" name="nota_files" accept="application/pdf,image/jpeg,image/png,.pdf,.jpg,.jpeg,.png" required /></div>';
-      notaRowsContainer.appendChild(div);
-    });
-  }
-
-  if (window.__autoOpenNotaProposalId) {
-    const targetBtn = document.querySelector(`.btn-open-nota-modal[data-proposal-id="${window.__autoOpenNotaProposalId}"]`);
-    if (targetBtn) openNotaModalForButton(targetBtn);
   }
 })();

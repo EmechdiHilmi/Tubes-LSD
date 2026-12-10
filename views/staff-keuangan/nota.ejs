@@ -9,6 +9,33 @@
       subtitle: 'Nota belanja yang diunggah Pengurus Ormawa'
     }) %>
 
+    <% if (flashMessage) { %>
+      <div class="alert-success"><%= flashMessage %></div>
+    <% } %>
+    <% if (errorMessage) { %>
+      <div class="alert-error"><%= errorMessage %></div>
+    <% } %>
+
+    <section class="card">
+      <form method="POST" action="/staff-keuangan/settings">
+        <div style="font-weight:600; font-size:15px; margin-bottom:12px;">Konfigurasi Batas Waktu Unggah Nota</div>
+        <div style="display:flex; gap:16px; align-items:flex-end; flex-wrap:wrap;">
+          <div class="form-group" style="margin-bottom:0; min-width:220px;">
+            <label for="nota_deadline_days" style="font-size:13.5px;">Batas Waktu (hari setelah kegiatan)</label>
+            <input type="number" id="nota_deadline_days" name="nota_deadline_days" class="rab-input" min="1" max="90" value="<%= settings.nota_deadline_days %>" required />
+          </div>
+          <label class="checkbox-label" style="height:38px;">
+            <input type="checkbox" name="auto_reminder_enabled" value="1" <%= settings.auto_reminder_enabled === 'true' ? 'checked' : '' %> />
+            <span>Aktifkan pengingat otomatis</span>
+          </label>
+          <button type="submit" class="btn btn-outline">Simpan Konfigurasi</button>
+        </div>
+        <div style="font-size:12.5px; color:var(--text-muted); margin-top:10px;">
+          Pengingat dikirim hanya ke ormawa pemilik proposal yang notanya belum lengkap.
+        </div>
+      </form>
+    </section>
+
     <section class="stats-grid-4">
       <a href="/staff-keuangan/nota" class="stat-card">
         <div class="stat-card-label">Total Nota</div>

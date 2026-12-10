@@ -17,7 +17,7 @@ const ALL_TAHAP = ['Pengajuan', 'Verifikasi', 'Validasi', 'Nota', 'Sistem'];
 const AUDIT_SCOPE = {
   staff_keuangan: ['Pengajuan', 'Verifikasi', 'Nota'],
   wakil_dekan: ['Verifikasi', 'Validasi'],
-  sistem: ALL_TAHAP,
+  admin: ALL_TAHAP,
 };
 
 const DEFAULT_PERIODE = 'Semester Ganjil 2026';

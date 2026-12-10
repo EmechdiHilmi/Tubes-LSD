@@ -5,14 +5,16 @@ const {
   getOrmawaList,
   getSistemDashboardData,
   listProposalsNeedingNotaReminder,
-  updateSystemSettings,
   runNotaDeadlineReminders,
+  sendAnnouncementToAllOrmawa,
+  resetUserPasswordBySistem,
   listAllUsersWithOrmawa,
   createUserBySistem,
   toggleUserActiveBySistem,
   createOrmawaBySistem,
 } = require('../lib/store');
 const { mountAuditRoute } = require('./shared/reportAudit');
+const { mountNotificationRoutes } = require('./shared/notifications');
 const format = require('../lib/format');
 
 const router = express.Router();
@@ -32,9 +34,7 @@ router.get('/dashboard', async (req, res, next) => {
       pageTitle: 'Dashboard Sistem',
       activeNav: 'dashboard',
       ...data,
-      flashMessage: req.query.saved === 'settings'
-        ? 'Pengaturan otomasi sistem berhasil diperbarui.'
-        : req.query.reminded !== undefined
+      flashMessage: req.query.reminded !== undefined
           ? `Pemeriksaan pengingat selesai: ${req.query.reminded} notifikasi pengingat dikirim.`
           : null,
     });
@@ -43,18 +43,17 @@ router.get('/dashboard', async (req, res, next) => {
   }
 });
 
-router.post('/settings', async (req, res, next) => {
+// Konfigurasi batas waktu nota dipindahkan ke Staff Keuangan (POST /staff-keuangan/settings).
+
+router.post('/pengumuman', async (req, res, next) => {
   try {
-    await updateSystemSettings(
-      {
-        nota_deadline_days: req.body.nota_deadline_days,
-        auto_reminder_enabled: req.body.auto_reminder_enabled ? 'true' : 'false',
-      },
-      req.session.user
-    );
-    res.redirect('/sistem/dashboard?saved=settings');
+    await sendAnnouncementToAllOrmawa(req.body.pesan, req.session.user);
+    return res.redirect('/sistem/pengingat?announced=1');
   } catch (err) {
-    next(err);
+    if (err.statusCode === 400) {
+      return res.redirect(`/sistem/pengingat?error=${encodeURIComponent(err.message)}`);
+    }
+    return next(err);
   }
 });
 
@@ -66,8 +65,11 @@ router.get('/pengingat', async (req, res, next) => {
       activeNav: 'pengingat',
       reminderData,
       flashMessage: req.query.reminded !== undefined
-        ? `Pengingat otomatis selesai dijalankan: ${req.query.reminded} notifikasi pengingat dikirim.`
-        : null,
+        ? `Pengingat selesai dijalankan: ${req.query.reminded} notifikasi dikirim ke ormawa yang bersangkutan.`
+        : req.query.announced === '1'
+          ? 'Pengumuman berhasil dikirim ke seluruh ormawa.'
+          : null,
+      errorMessage: req.query.error || null,
     });
   } catch (err) {
     next(err);
@@ -106,7 +108,9 @@ router.get('/pengguna', async (req, res, next) => {
         ? 'Akun pengguna baru berhasil ditambahkan.'
         : req.query.saved === 'ormawa'
           ? 'Organisasi mahasiswa baru berhasil ditambahkan.'
-          : req.query.saved === 'toggle'
+          : req.query.saved === 'reset'
+            ? 'Kata sandi pengguna berhasil direset. Sampaikan kata sandi baru kepada pengguna yang bersangkutan.'
+            : req.query.saved === 'toggle'
             ? 'Status aktif pengguna berhasil diperbarui.'
             : null,
       errorMessage: req.query.error || null,
@@ -131,6 +135,22 @@ router.post('/pengguna', async (req, res, next) => {
     return res.redirect('/sistem/pengguna?saved=user');
   } catch (err) {
     if (err.statusCode === 400) {
+      return res.redirect(`/sistem/pengguna?error=${encodeURIComponent(err.message)}`);
+    }
+    return next(err);
+  }
+});
+
+router.post('/pengguna/:id/reset-password', async (req, res, next) => {
+  try {
+    const rawPass = String(req.body.password || '');
+    if (rawPass.length < 6) {
+      return res.redirect(`/sistem/pengguna?error=${encodeURIComponent('Kata sandi baru minimal 6 karakter.')}`);
+    }
+    await resetUserPasswordBySistem(req.params.id, await bcrypt.hash(rawPass, 10), req.session.user);
+    return res.redirect('/sistem/pengguna?saved=reset');
+  } catch (err) {
+    if (err.statusCode === 400 || err.statusCode === 404) {
       return res.redirect(`/sistem/pengguna?error=${encodeURIComponent(err.message)}`);
     }
     return next(err);
@@ -165,5 +185,7 @@ router.post('/ormawa', async (req, res, next) => {
 });
 
 mountAuditRoute(router, { basePath: '/sistem', viewPath: 'sistem/audit', role: 'sistem', pageTitle: 'Audit Log Sistem' });
+
+mountNotificationRoutes(router);
 
 module.exports = router;

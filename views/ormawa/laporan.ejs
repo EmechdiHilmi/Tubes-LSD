@@ -56,6 +56,7 @@
                 data-proposal-id="<%= p.id %>"
                 data-proposal-title="<%= p.kode %> — <%= p.nama_kegiatan %>"
                 data-budget="<%= fmt.formatRupiah(p.total_disetujui) %>"
+                data-approved="<%= JSON.stringify(p.approvedItems) %>"
               >
                 <%= p.notaStatus === 'revisi' || p.notaStatus === 'ditolak' ? 'Unggah Ulang Nota' : 'Unggah Nota Laporan' %>
               </button>
@@ -70,7 +71,7 @@
 
 <!-- Modal Unggah Nota Belanja (FR-08) -->
 <div id="uploadNotaModal" class="modal-backdrop">
-  <div class="modal-dialog" style="max-width:640px;">
+  <div class="modal-dialog" style="max-width:860px; width:92vw;">
     <div class="modal-header">
       <h3>Unggah Nota Belanja</h3>
       <button type="button" class="modal-close" data-close-modal>&times;</button>
@@ -79,22 +80,10 @@
     <p id="notaModalSubtitle" style="font-size:14px; color:var(--text-secondary); margin-bottom:16px;"></p>
 
     <form id="uploadNotaForm" method="POST" action="" enctype="multipart/form-data">
-      <div id="notaRowsContainer" style="display:flex; flex-direction:column; gap:12px; max-height:360px; overflow-y:auto;">
-        <div class="nota-upload-row">
-          <div class="form-group" style="margin-bottom:0;">
-            <label style="font-size:13px;">Komponen Belanja</label>
-            <input type="text" name="nota_komponen" class="rab-input" placeholder="Contoh: Konsumsi" required />
-          </div>
-          <div class="form-group" style="margin-bottom:0;">
-            <label style="font-size:13px;">Nominal Nota (Rp)</label>
-            <input type="number" name="nota_nominal" class="rab-input" min="1" placeholder="1500000" required />
-          </div>
-          <div class="form-group" style="margin-bottom:0;">
-            <label style="font-size:13px;">File Nota (PDF/JPG/PNG)</label>
-            <input type="file" name="nota_files" accept="application/pdf,image/jpeg,image/png,.pdf,.jpg,.jpeg,.png" required />
-          </div>
-        </div>
-      </div>
+      <p style="font-size:12.5px; color:var(--text-muted); margin-bottom:10px;">
+        Pilih komponen dari daftar biaya yang <strong>disetujui</strong> Wakil Dekan. Salah menambah baris? Klik <strong>Hapus</strong> pada baris tersebut.
+      </p>
+      <div id="notaRowsContainer" style="display:flex; flex-direction:column; gap:12px; max-height:360px; overflow-y:auto;"></div>
 
       <div style="display:flex; justify-content:space-between; align-items:center; margin-top:16px;">
         <button type="button" id="btnAddNotaRow" class="btn btn-outline btn-sm">+ Tambah File Nota</button>

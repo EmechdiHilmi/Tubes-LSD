@@ -1,92 +1,56 @@
 <%
+  // Menu sidebar mengikuti role akun yang sedang login.
   const role = currentUser ? currentUser.role : '';
-  const homeUrl = role === 'wakil_dekan'
-    ? '/wakil-dekan/dashboard'
-    : role === 'staff_keuangan'
-      ? '/staff-keuangan/dashboard'
-      : role === 'ormawa'
-        ? '/ormawa/dashboard'
-        : role === 'sistem'
-          ? '/sistem/dashboard'
-          : '/login';
+  const base = typeof roleBase !== 'undefined' ? roleBase : '';
+  const ICON = {
+    dashboard: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/>',
+    doc: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/>',
+    plus: '<circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/>',
+    chart: '<line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/>',
+    clock: '<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>',
+    receipt: '<path d="M4 2v20l3-2 3 2 3-2 3 2 3-2V2z"/><line x1="8" y1="8" x2="16" y2="8"/><line x1="8" y1="12" x2="16" y2="12"/>',
+    users: '<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+    bell: '<path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>',
+  };
+  const MENUS = {
+    wakil_dekan: [
+      { key: 'dashboard', href: '/dashboard', label: 'Dashboard', icon: 'dashboard' },
+      { key: 'proposals', href: '/proposals', label: 'Daftar Proposal', icon: 'doc' },
+      { key: 'laporan', href: '/laporan', label: 'Laporan Serapan', icon: 'chart' },
+      { key: 'audit', href: '/audit-log', label: 'Audit Log', icon: 'clock' },
+    ],
+    staff_keuangan: [
+      { key: 'dashboard', href: '/dashboard', label: 'Dashboard', icon: 'dashboard' },
+      { key: 'proposals', href: '/proposals', label: 'Daftar Proposal', icon: 'doc' },
+      { key: 'nota', href: '/nota', label: 'Nota Belanja', icon: 'receipt' },
+      { key: 'laporan', href: '/laporan', label: 'Laporan Serapan', icon: 'chart' },
+      { key: 'audit', href: '/audit-log', label: 'Audit Log', icon: 'clock' },
+    ],
+    ormawa: [
+      { key: 'dashboard', href: '/dashboard', label: 'Dashboard', icon: 'dashboard' },
+      { key: 'proposals', href: '/proposals', label: 'Proposal Saya', icon: 'doc' },
+      { key: 'buat', href: '/proposals/buat', label: 'Buat Proposal', icon: 'plus' },
+      { key: 'laporan', href: '/laporan', label: 'Laporan', icon: 'receipt' },
+    ],
+    admin: [
+      { key: 'dashboard', href: '/dashboard', label: 'Dashboard', icon: 'dashboard' },
+      { key: 'pengguna', href: '/pengguna', label: 'Pengguna & Ormawa', icon: 'users' },
+      { key: 'pengingat', href: '/pengingat', label: 'Pengingat & Pengumuman', icon: 'bell' },
+      { key: 'audit', href: '/audit-log', label: 'Audit Log', icon: 'clock' },
+    ],
+  };
+  const menu = MENUS[role] || [];
 %>
 <aside class="sidebar">
-  <a href="<%= homeUrl %>" class="sidebar-logo">DanaOrmawa</a>
+  <a href="<%= base %>/dashboard" class="sidebar-logo">DanaOrmawa</a>
 
-  <nav class="sidebar-nav" aria-label="Menu Utama">
-    <% if (role === 'wakil_dekan') { %>
-      <a href="/wakil-dekan/dashboard" class="nav-item <%= activeNav === 'dashboard' ? 'active' : '' %>">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
-        <span>Dashboard</span>
+  <nav class="sidebar-nav" aria-label="Menu <%= fmt.getRoleDisplayName(role) %>">
+    <% menu.forEach(function(item) { %>
+      <a href="<%= base + item.href %>" class="nav-item <%= activeNav === item.key ? 'active' : '' %>">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><%- ICON[item.icon] %></svg>
+        <span><%= item.label %></span>
       </a>
-      <a href="/wakil-dekan/proposals" class="nav-item <%= activeNav === 'proposals' ? 'active' : '' %>">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
-        <span>Daftar Proposal</span>
-      </a>
-      <a href="/wakil-dekan/laporan" class="nav-item <%= activeNav === 'laporan' ? 'active' : '' %>">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
-        <span>Laporan Serapan</span>
-      </a>
-      <a href="/wakil-dekan/audit-log" class="nav-item <%= activeNav === 'audit' ? 'active' : '' %>">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-        <span>Audit Log</span>
-      </a>
-    <% } else if (role === 'staff_keuangan') { %>
-      <a href="/staff-keuangan/dashboard" class="nav-item <%= activeNav === 'dashboard' ? 'active' : '' %>">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
-        <span>Dashboard</span>
-      </a>
-      <a href="/staff-keuangan/proposals" class="nav-item <%= activeNav === 'proposals' ? 'active' : '' %>">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
-        <span>Daftar Proposal</span>
-      </a>
-      <a href="/staff-keuangan/nota" class="nav-item <%= activeNav === 'nota' ? 'active' : '' %>">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1z"/><path d="M8 7h8"/><path d="M8 11h8"/><path d="M8 15h5"/></svg>
-        <span>Nota Belanja</span>
-      </a>
-      <a href="/staff-keuangan/laporan" class="nav-item <%= activeNav === 'laporan' ? 'active' : '' %>">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
-        <span>Laporan Serapan</span>
-      </a>
-      <a href="/staff-keuangan/audit-log" class="nav-item <%= activeNav === 'audit' ? 'active' : '' %>">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-        <span>Audit Log</span>
-      </a>
-    <% } else if (role === 'ormawa') { %>
-      <a href="/ormawa/dashboard" class="nav-item <%= activeNav === 'dashboard' ? 'active' : '' %>">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
-        <span>Dashboard</span>
-      </a>
-      <a href="/ormawa/proposals" class="nav-item <%= activeNav === 'proposals' ? 'active' : '' %>">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
-        <span>Proposal Saya</span>
-      </a>
-      <a href="/ormawa/proposals/buat" class="nav-item <%= activeNav === 'buat' ? 'active' : '' %>">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
-        <span>Buat Proposal</span>
-      </a>
-      <a href="/ormawa/laporan" class="nav-item <%= activeNav === 'laporan' ? 'active' : '' %>">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-        <span>Laporan</span>
-      </a>
-    <% } else if (role === 'sistem') { %>
-      <a href="/sistem/dashboard" class="nav-item <%= activeNav === 'dashboard' ? 'active' : '' %>">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
-        <span>Dashboard</span>
-      </a>
-      <a href="/sistem/pengingat" class="nav-item <%= activeNav === 'pengingat' ? 'active' : '' %>">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
-        <span>Pengingat Nota</span>
-      </a>
-      <a href="/sistem/pengguna" class="nav-item <%= activeNav === 'pengguna' ? 'active' : '' %>">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-        <span>Manajemen Pengguna</span>
-      </a>
-      <a href="/sistem/audit-log" class="nav-item <%= activeNav === 'audit' ? 'active' : '' %>">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-        <span>Audit Log</span>
-      </a>
-    <% } %>
+    <% }) %>
   </nav>
 
   <div class="sidebar-footer">

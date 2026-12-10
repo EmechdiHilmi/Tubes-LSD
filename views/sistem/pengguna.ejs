@@ -45,14 +45,17 @@
                   </span>
                 </td>
                 <td class="text-center">
+                  <form method="POST" action="/sistem/pengguna/<%= u.id %>/reset-password" style="display:inline-flex; gap:6px; align-items:center;"
+                        onsubmit="return confirm('Reset kata sandi <%= u.nama.replace(/'/g, '') %>?');">
+                    <input type="text" name="password" class="rab-input" style="height:32px; width:130px;" minlength="6" required placeholder="Sandi baru" autocomplete="off" />
+                    <button type="submit" class="btn btn-outline btn-sm">Reset Sandi</button>
+                  </form>
                   <% if (currentUser && Number(u.id) !== Number(currentUser.id)) { %>
                     <form method="POST" action="/sistem/pengguna/<%= u.id %>/toggle" style="display:inline;">
                       <button type="submit" class="btn btn-outline btn-sm">
                         <%= u.is_active === 0 ? 'Aktifkan' : 'Nonaktifkan' %>
                       </button>
                     </form>
-                  <% } else { %>
-                    <span style="font-size:12.5px; color:var(--text-muted);">Akun Aktif</span>
                   <% } %>
                 </td>
               </tr>

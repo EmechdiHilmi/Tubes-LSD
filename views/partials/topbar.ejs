@@ -1,37 +1,3 @@
-<%
-  const role = currentUser ? currentUser.role : '';
-  const roleDisplay = role === 'wakil_dekan'
-    ? 'Wakil Dekan'
-    : role === 'staff_keuangan'
-      ? 'Staff Keuangan'
-      : role === 'ormawa'
-        ? 'Pengurus Ormawa'
-        : role === 'sistem'
-          ? 'Sistem'
-          : 'Pengguna';
-
-  function notifLink(n) {
-    if (role === 'wakil_dekan') {
-      return n.proposal_id ? `/wakil-dekan/proposals/${n.proposal_id}/validasi` : '/wakil-dekan/proposals';
-    }
-    if (role === 'staff_keuangan') {
-      if (n.proposal_id && /nota/i.test(n.pesan || '')) {
-        return `/staff-keuangan/nota/${n.proposal_id}/verifikasi`;
-      }
-      return n.proposal_id ? `/staff-keuangan/proposals/${n.proposal_id}/verifikasi` : '/staff-keuangan/proposals';
-    }
-    if (role === 'ormawa') {
-      if (n.tipe === 'reminder_nota' && n.proposal_id) {
-        return `/ormawa/laporan?proposalId=${n.proposal_id}`;
-      }
-      return n.proposal_id ? `/ormawa/proposals/${n.proposal_id}` : '/ormawa/proposals';
-    }
-    if (role === 'sistem') {
-      return '/sistem/pengingat';
-    }
-    return '/';
-  }
-%>
 <header class="topbar">
   <div class="topbar-title-group">
     <h1><%= heading %></h1>
@@ -47,11 +13,8 @@
 
   <div class="topbar-actions">
     <% if (typeof topbarAction !== 'undefined' && topbarAction) { %>
-      <a href="<%= topbarAction.href %>" class="btn <%= topbarAction.btnClass || 'btn-primary' %>">
-        <%= topbarAction.label %>
-      </a>
+      <a href="<%= topbarAction.href %>" class="btn <%= topbarAction.btnClass || 'btn-primary' %>"><%= topbarAction.label %></a>
     <% } %>
-
     <div class="notif-wrapper">
       <button type="button" id="notifToggleBtn" class="notif-btn" aria-label="Notifikasi">
         <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
@@ -60,7 +23,7 @@
         <% } %>
       </button>
 
-      <div id="notifDropdown" class="notif-dropdown">
+      <div id="notifDropdown" class="notif-dropdown" data-notif-base="<%= roleBase %>/notifications">
         <div class="notif-header">
           <span>Notifikasi</span>
           <button type="button" id="markAllReadBtn" class="link-btn" style="font-size:12.5px;">Tandai semua dibaca</button>
@@ -70,8 +33,19 @@
             <div class="notif-item"><p>Belum ada notifikasi.</p></div>
           <% } else { %>
             <% notifications.forEach(function(n) { %>
+              <%
+                let notifHref = roleBase + '/dashboard';
+                if (n.proposal_id) {
+                  if (currentUser.role === 'wakil_dekan') notifHref = roleBase + '/proposals/' + n.proposal_id + '/validasi';
+                  else if (currentUser.role === 'staff_keuangan') notifHref = roleBase + '/proposals/' + n.proposal_id + '/verifikasi';
+                  else if (currentUser.role === 'ormawa') notifHref = roleBase + '/proposals/' + n.proposal_id;
+                  else if (currentUser.role === 'admin') notifHref = roleBase + '/pengingat';
+                } else if (currentUser.role === 'admin') {
+                  notifHref = roleBase + '/pengguna';
+                }
+              %>
               <a
-                href="<%= notifLink(n) %>"
+                href="<%= notifHref %>"
                 class="notif-item <%= n.is_read ? '' : 'unread' %>"
                 data-notif-id="<%= n.id %>"
               >
@@ -85,9 +59,9 @@
     </div>
 
     <div class="user-pill">
-      <div class="user-avatar"><%= currentUser ? currentUser.avatar_initials : 'US' %></div>
+      <div class="user-avatar"><%= currentUser ? currentUser.avatar_initials : '' %></div>
       <div class="user-info-text">
-        <span class="user-role-name"><%= roleDisplay %></span>
+        <span class="user-role-name"><%= currentUser ? fmt.getRoleDisplayName(currentUser.role) : '' %></span>
         <span class="user-sub-name"><%= currentUser ? currentUser.nama : '' %></span>
       </div>
     </div>

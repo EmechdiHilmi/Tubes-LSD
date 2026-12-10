@@ -15,7 +15,7 @@
       <option value="wakil_dekan" <%= filters.role === 'wakil_dekan' ? 'selected' : '' %>>Wakil Dekan</option>
       <option value="staff_keuangan" <%= filters.role === 'staff_keuangan' ? 'selected' : '' %>>Staff Keuangan</option>
       <option value="ormawa" <%= filters.role === 'ormawa' ? 'selected' : '' %>>Pengurus Ormawa</option>
-      <option value="sistem" <%= filters.role === 'sistem' ? 'selected' : '' %>>Sistem</option>
+      <option value="admin" <%= filters.role === 'admin' ? 'selected' : '' %>>Admin</option>
     </select>
 
     <% const tahapList = (typeof tahapOptions !== 'undefined' && tahapOptions) ? tahapOptions : ['Pengajuan', 'Verifikasi', 'Validasi', 'Nota', 'Sistem']; %>

@@ -86,35 +86,18 @@
           </table>
         </div>
 
-        <form method="POST" action="/sistem/settings" style="background:#fafbfe; border:1px solid var(--border-card); border-radius:10px; padding:16px;">
-          <div style="font-weight:600; font-size:15px; margin-bottom:12px;">Konfigurasi Batas Waktu Unggah Nota</div>
-          <div style="display:flex; gap:16px; align-items:flex-end; flex-wrap:wrap;">
-            <div class="form-group" style="margin-bottom:0; min-width:220px;">
-              <label for="nota_deadline_days" style="font-size:13.5px;">Batas Waktu (Hari setelah kegiatan)</label>
-              <input
-                type="number"
-                id="nota_deadline_days"
-                name="nota_deadline_days"
-                class="rab-input"
-                min="1"
-                max="90"
-                value="<%= settings.nota_deadline_days %>"
-              />
-            </div>
-
-            <label class="checkbox-label" style="height:38px;">
-              <input type="checkbox" name="auto_reminder_enabled" value="1" <%= settings.auto_reminder_enabled === 'true' ? 'checked' : '' %> />
-              <span>Aktifkan pengingat otomatis</span>
-            </label>
-
-            <button type="submit" class="btn btn-outline">Simpan Konfigurasi</button>
+        <div style="background:#fafbfe; border:1px solid var(--border-card); border-radius:10px; padding:16px;">
+          <div style="font-weight:600; font-size:15px; margin-bottom:6px;">Batas Waktu Unggah Nota</div>
+          <div style="font-size:14px; color:var(--text-secondary);">
+            Saat ini <strong><%= settings.nota_deadline_days %> hari</strong> setelah kegiatan.
+            Konfigurasi ini dikelola oleh <strong>Staff Keuangan</strong> (menu Nota Belanja).
           </div>
           <% if (settings.last_reminder_run_at) { %>
             <div style="font-size:12.5px; color:var(--text-muted); margin-top:10px;">
               Pemeriksaan pengingat terakhir: <%= fmt.formatDateTime(settings.last_reminder_run_at) %>
             </div>
           <% } %>
-        </form>
+        </div>
       </div>
 
       <div class="card">

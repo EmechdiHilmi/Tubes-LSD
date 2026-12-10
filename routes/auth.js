@@ -1,12 +1,6 @@
 const express = require('express');
 const bcrypt = require('bcrypt');
-const {
-  getUserByIdentifier,
-  getOrmawaList,
-  registerOrmawaUser,
-  markNotificationRead,
-  markAllNotificationsRead,
-} = require('../lib/store');
+const { getUserByIdentifier, getOrmawaList, registerOrmawaAccount, requestPasswordReset } = require('../lib/store');
 const { getHomePathForRole, requireAuth } = require('../lib/authMiddleware');
 
 const router = express.Router();
@@ -24,7 +18,6 @@ router.get('/login', (req, res) => {
   }
   return res.render('login', {
     error: null,
-    success: req.query.registered ? 'Pendaftaran berhasil! Silakan masuk dengan akun Anda.' : null,
     identifier: '',
   });
 });
@@ -38,7 +31,6 @@ router.post('/login', async (req, res, next) => {
     if (!cleanIdentifier || !rawPassword) {
       return res.status(400).render('login', {
         error: 'Email/NIP/NIM dan kata sandi wajib diisi.',
-        success: null,
         identifier: cleanIdentifier,
       });
     }
@@ -47,15 +39,13 @@ router.post('/login', async (req, res, next) => {
     if (!user) {
       return res.status(401).render('login', {
         error: 'Akun tidak ditemukan. Periksa kembali Email, NIP, atau NIM Anda.',
-        success: null,
         identifier: cleanIdentifier,
       });
     }
 
-    if (user.is_active === 0) {
+    if (Number(user.is_active) === 0) {
       return res.status(403).render('login', {
-        error: 'Akun Anda sedang dinonaktifkan. Hubungi Administrator Sistem.',
-        success: null,
+        error: 'Akun Anda dinonaktifkan. Hubungi Admin.',
         identifier: cleanIdentifier,
       });
     }
@@ -64,7 +54,6 @@ router.post('/login', async (req, res, next) => {
     if (!passwordValid) {
       return res.status(401).render('login', {
         error: 'Kata sandi yang Anda masukkan salah.',
-        success: null,
         identifier: cleanIdentifier,
       });
     }
@@ -91,17 +80,16 @@ router.post('/login', async (req, res, next) => {
   }
 });
 
+/* ------------------------------ Register ------------------------------ */
+
+async function renderRegister(res, status, error, form = {}) {
+  return res.status(status).render('register', { error, form, ormawaList: await getOrmawaList() });
+}
+
 router.get('/register', async (req, res, next) => {
   try {
-    if (req.session && req.session.user) {
-      return res.redirect(getHomePathForRole(req.session.user.role));
-    }
-    const ormawaList = await getOrmawaList();
-    return res.render('register', {
-      error: null,
-      ormawaList,
-      form: {},
-    });
+    if (req.session && req.session.user) return res.redirect(getHomePathForRole(req.session.user.role));
+    return await renderRegister(res, 200, null);
   } catch (err) {
     return next(err);
   }
@@ -109,62 +97,64 @@ router.get('/register', async (req, res, next) => {
 
 router.post('/register', async (req, res, next) => {
   try {
-    const { nama, identifier, email, ormawa_id, password, confirm_password } = req.body;
-    const ormawaList = await getOrmawaList();
-    const form = { nama, identifier, email, ormawa_id };
-
-    if (!password || String(password).length < 6) {
-      return res.status(400).render('register', {
-        error: 'Kata sandi minimal 6 karakter.',
-        ormawaList,
-        form,
-      });
+    if (req.session && req.session.user) return res.redirect(getHomePathForRole(req.session.user.role));
+    const form = {
+      nama: String(req.body.nama || '').trim(),
+      identifier: String(req.body.identifier || '').trim(),
+      email: String(req.body.email || '').trim(),
+      ormawa_id: req.body.ormawa_id || '',
+    };
+    const password = String(req.body.password || '');
+    if (password.length < 6) return await renderRegister(res, 400, 'Kata sandi minimal 6 karakter.', form);
+    if (password !== String(req.body.confirm_password || '')) {
+      return await renderRegister(res, 400, 'Konfirmasi kata sandi tidak cocok.', form);
     }
-    if (password !== confirm_password) {
-      return res.status(400).render('register', {
-        error: 'Konfirmasi kata sandi tidak cocok.',
-        ormawaList,
-        form,
+    try {
+      await registerOrmawaAccount({
+        nama: form.nama,
+        email: form.email,
+        identifier: form.identifier,
+        ormawaId: form.ormawa_id,
+        passwordHash: await bcrypt.hash(password, 10),
       });
+    } catch (err) {
+      if (err.statusCode === 400) return await renderRegister(res, 400, err.message, form);
+      throw err;
     }
-
-    const passwordHash = await bcrypt.hash(String(password), 10);
-    await registerOrmawaUser({ nama, identifier, email, ormawaId: ormawa_id, passwordHash });
-    return res.redirect('/login?registered=1');
+    return res.render('login', {
+      error: null,
+      success: 'Pendaftaran berhasil. Silakan masuk dengan NIM/email dan kata sandi Anda.',
+      identifier: form.identifier,
+    });
   } catch (err) {
-    if (err.statusCode === 400) {
-      const ormawaList = await getOrmawaList();
-      return res.status(400).render('register', {
-        error: err.message,
-        ormawaList,
-        form: req.body,
-      });
-    }
     return next(err);
   }
 });
 
-router.get('/role-info', requireAuth, (req, res) => {
-  return res.redirect(getHomePathForRole(req.session.user.role));
+/* ------------------------------ Lupa kata sandi ------------------------------ */
+
+router.get('/lupa-sandi', (req, res) => {
+  if (req.session && req.session.user) return res.redirect(getHomePathForRole(req.session.user.role));
+  return res.render('lupa-sandi', { error: null, sent: false, identifier: '' });
 });
 
-router.post('/notifications/:id/read', requireAuth, async (req, res, next) => {
+router.post('/lupa-sandi', async (req, res, next) => {
   try {
-    await markNotificationRead(req.params.id, req.session.user.id, req.session.user.role);
-    res.json({ ok: true });
+    const identifier = String(req.body.identifier || '').trim();
+    try {
+      await requestPasswordReset(identifier);
+    } catch (err) {
+      if (err.statusCode === 400) return res.status(400).render('lupa-sandi', { error: err.message, sent: false, identifier });
+      throw err;
+    }
+    return res.render('lupa-sandi', { error: null, sent: true, identifier });
   } catch (err) {
-    next(err);
+    return next(err);
   }
 });
 
-router.post('/notifications/read-all', requireAuth, async (req, res, next) => {
-  try {
-    await markAllNotificationsRead(req.session.user.id, req.session.user.role);
-    res.json({ ok: true });
-  } catch (err) {
-    next(err);
-  }
-});
+// Halaman lama /role-info ("sedang dalam pengembangan") sudah tidak dipakai; arahkan ke dashboard role.
+router.get('/role-info', requireAuth, (req, res) => res.redirect(getHomePathForRole(req.session.user.role)));
 
 function handleLogout(req, res) {
   req.session.destroy(() => {

@@ -38,7 +38,7 @@
       <div class="alert-error" role="alert"><%= errorMessage %></div>
     <% } %>
 
-    <form id="proposalForm" method="POST" action="<%= formAction %>" enctype="multipart/form-data">
+    <form id="proposalForm" method="POST" action="<%= formAction %>" enctype="multipart/form-data" data-has-doc="<%= proposal.dokumen_pdf ? 'true' : 'false' %>">
       <input type="hidden" name="submitAction" id="submitActionField" value="draft" />
 
       <section class="card">
@@ -67,34 +67,38 @@
               name="tanggal_pelaksanaan"
               class="rab-input"
               style="height:44px;"
-              value="<%= proposal.tanggal_pelaksanaan ? String(proposal.tanggal_pelaksanaan).slice(0, 10) : '' %>"
+              value="<%= fmt.toDateInput(proposal.tanggal_pelaksanaan) %>"
               required
             />
           </div>
 
           <div class="form-group">
             <label for="ormawa_id">Organisasi</label>
-            <select id="ormawa_id" name="ormawa_id" class="filter-select" style="width:100%; height:44px;" required>
-              <% ormawaList.forEach(function(o) { %>
-                <option value="<%= o.id %>" <%= Number(proposal.ormawa_id) === Number(o.id) ? 'selected' : '' %>>
-                  <%= o.singkatan %> — <%= o.nama %>
-                </option>
-              <% }) %>
-            </select>
+            <input
+              type="text"
+              id="ormawa_nama"
+              class="rab-input"
+              style="height:44px;"
+              value="<%= myOrmawa ? myOrmawa.singkatan + ' — ' + myOrmawa.nama : '-' %>"
+              readonly
+              aria-readonly="true"
+              title="Organisasi mengikuti akun yang sedang login"
+            />
+            <small style="display:block; margin-top:4px; font-size:12px; color:var(--text-muted);">Terkunci sesuai akun yang login.</small>
           </div>
         </div>
 
         <div class="ormawa-info-grid-2">
           <div class="form-group">
-            <label for="kode">Kode Singkat Kegiatan (Opsional)</label>
+            <label for="kode">Kode Singkat Kegiatan (Opsional, tanpa kurung siku)</label>
             <input
               type="text"
               id="kode"
               name="kode"
               class="rab-input"
               style="height:44px;"
-              placeholder="Contoh: [LKMM-TD] (otomatis jika kosong)"
-              value="<%= proposal.kode || '' %>"
+              placeholder="Contoh: LKMM-TD (otomatis jika kosong)"
+              value="<%= fmt.cleanKode(proposal.kode) %>"
             />
           </div>
           <div class="form-group">
@@ -140,7 +144,7 @@
                       <input type="text" name="komponen[]" class="rab-input" placeholder="Contoh: Konsumsi" value="<%= item.komponen || '' %>" required />
                     </td>
                     <td style="width:170px;">
-                      <input type="number" name="biaya[]" class="rab-input rab-cost-input" min="0" step="1000" placeholder="2500000" value="<%= item.biaya_diajukan || '' %>" required />
+                      <input type="text" inputmode="numeric" name="biaya[]" class="rab-input rab-cost-input" data-currency placeholder="2.500.000" value="<%= item.biaya_diajukan ? fmt.formatNumber(String(item.biaya_diajukan).replace(/\D/g, '')) : '' %>" required />
                     </td>
                     <td>
                       <input type="text" name="keterangan[]" class="rab-input" placeholder="100 x Rp. 25.000" value="<%= item.keterangan || '' %>" />
@@ -183,7 +187,7 @@
           <label for="dokumen_pdf" class="upload-dropzone" id="proposalDropzone">
             <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#4338ca" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="margin-bottom:10px;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
             <span class="upload-dropzone-text" id="proposalFileLabel">
-              <%= isEdit && proposal.dokumen_nama_asli ? 'Ganti file proposal anggaran (pdf)' : 'Unggah file proposal anggaran (pdf)' %>
+              <%= isEdit && proposal.dokumen_nama_asli ? 'Ganti file proposal anggaran (pdf)' : 'Unggah file proposal anggaran (pdf) — wajib saat mengajukan' %>
             </span>
             <span style="font-size:12.5px; color:var(--text-muted); margin-top:4px;">Format PDF, maksimal 10 MB</span>
             <input type="file" id="dokumen_pdf" name="dokumen_pdf" accept="application/pdf,.pdf" style="display:none;" />

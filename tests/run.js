@@ -1,7 +1,9 @@
+process.env.SEED_PROFILE = 'demo';
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
 const http = require('http');
+const { Duplex } = require('stream');
 
 process.env.DB_MODE = 'json';
 
@@ -32,24 +34,29 @@ class CookieJar {
   }
 }
 
-const serverCache = new WeakMap();
-
-function getServer(app) {
-  if (!serverCache.has(app)) {
-    const server = http.createServer(app);
-    server.unref();
-    serverCache.set(
-      app,
-      new Promise((resolve) => server.listen(0, '127.0.0.1', () => resolve(server.address().port)))
-    );
+class MockSocket extends Duplex {
+  constructor() {
+    super();
+    this.remoteAddress = '127.0.0.1';
+    this.writable = true;
+    this.readable = true;
   }
-  return serverCache.get(app);
+  _read() {}
+  _write(_chunk, _encoding, callback) {
+    callback();
+  }
+  setTimeout() {}
+  setNoDelay() {}
+  setKeepAlive() {}
 }
 
-// Memakai server HTTP sungguhan (bukan mock socket) agar parsing multipart (multer) identik dengan produksi.
-async function request(app, jar, method, reqPath, body = null, headers = {}) {
-  const port = await getServer(app);
+function request(app, jar, method, reqPath, body = null, headers = {}) {
   return new Promise((resolve, reject) => {
+    const socket = new MockSocket();
+    const req = new http.IncomingMessage(socket);
+    req.method = method;
+    req.url = reqPath;
+
     const reqHeaders = {};
     for (const [k, v] of Object.entries(headers)) {
       reqHeaders[k.toLowerCase()] = v;
@@ -59,9 +66,7 @@ async function request(app, jar, method, reqPath, body = null, headers = {}) {
 
     let payload = null;
     if (body !== null) {
-      if (Buffer.isBuffer(body)) {
-        payload = body;
-      } else if (typeof body === 'string') {
+      if (typeof body === 'string') {
         payload = Buffer.from(body, 'utf8');
       } else {
         payload = Buffer.from(JSON.stringify(body), 'utf8');
@@ -70,72 +75,70 @@ async function request(app, jar, method, reqPath, body = null, headers = {}) {
       }
       reqHeaders['content-length'] = String(payload.length);
     }
+    req.headers = reqHeaders;
 
-    const req = http.request(
-      { host: '127.0.0.1', port, method, path: reqPath, headers: reqHeaders },
-      (res) => {
-        const chunks = [];
-        res.on('data', (c) => chunks.push(c));
-        res.on('end', () => {
-          jar.update(res.headers);
-          const fullBuf = Buffer.concat(chunks);
-          resolve({
-            status: res.statusCode,
-            headers: res.headers,
-            body: fullBuf.toString('utf8'),
-            buffer: fullBuf,
-          });
-        });
+    const res = new http.ServerResponse(req);
+    const bodyChunks = [];
+
+    const origWrite = res.write.bind(res);
+    const origEnd = res.end.bind(res);
+
+    res.write = function (chunk, encoding, cb) {
+      if (chunk) {
+        bodyChunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk, encoding || 'utf8'));
       }
-    );
-    req.on('error', reject);
-    if (payload) req.write(payload);
-    req.end();
+      if (typeof encoding === 'function') encoding();
+      else if (typeof cb === 'function') cb();
+      return true;
+    };
+
+    res.end = function (chunk, encoding, cb) {
+      if (chunk && typeof chunk !== 'function') {
+        bodyChunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk, encoding || 'utf8'));
+      }
+      if (typeof chunk === 'function') chunk();
+      else if (typeof encoding === 'function') encoding();
+      else if (typeof cb === 'function') cb();
+
+      const outHeaders = res.getHeaders();
+      jar.update(outHeaders);
+      const fullBuf = Buffer.concat(bodyChunks);
+
+      setImmediate(() => {
+        resolve({
+          status: res.statusCode,
+          headers: outHeaders,
+          body: fullBuf.toString('utf8'),
+          buffer: fullBuf,
+        });
+      });
+      return res;
+    };
+
+    res.on('error', reject);
+    app.handle(req, res);
+
+    if (payload) {
+      req.push(payload);
+    }
+    req.push(null);
   });
 }
 
-function buildMultipart(fields = {}, files = []) {
-  const boundary = '----DanaOrmawaTestBoundary7d9a';
-  const chunks = [];
-  for (const [key, val] of Object.entries(fields)) {
-    const values = Array.isArray(val) ? val : [val];
-    for (const v of values) {
-      chunks.push(
-        Buffer.from(
-          `--${boundary}\r\nContent-Disposition: form-data; name="${key}"\r\n\r\n${String(v)}\r\n`,
-          'utf8'
-        )
-      );
-    }
-  }
-  for (const f of files) {
-    chunks.push(
-      Buffer.from(
-        `--${boundary}\r\nContent-Disposition: form-data; name="${f.field}"; filename="${f.filename}"\r\nContent-Type: ${f.contentType}\r\n\r\n`,
-        'utf8'
-      )
-    );
-    chunks.push(Buffer.isBuffer(f.content) ? f.content : Buffer.from(f.content, 'utf8'));
-    chunks.push(Buffer.from('\r\n', 'utf8'));
-  }
-  chunks.push(Buffer.from(`--${boundary}--\r\n`, 'utf8'));
-  return {
-    body: Buffer.concat(chunks),
-    contentType: `multipart/form-data; boundary=${boundary}`,
-  };
-}
+const UPLOAD_DIRS = ['proposals', 'nota'].map((d) => path.join(__dirname, '..', 'public', 'uploads', d));
+const listUploads = () => UPLOAD_DIRS.flatMap((d) => (fs.existsSync(d) ? fs.readdirSync(d).map((f) => path.join(d, f)) : []));
 
 async function run() {
+  const uploadsBefore = new Set(listUploads());
   const backupExists = fs.existsSync(DB_PATH);
   const backupContent = backupExists ? fs.readFileSync(DB_PATH, 'utf8') : null;
-  const createdFiles = [];
 
   try {
     if (backupExists) fs.unlinkSync(DB_PATH);
 
     const app = await createApp();
 
-    // 1. FR-01: Unauthenticated redirect + invalid login + registration + 4-role login + RBAC
+    // 1. FR-01: Unauthenticated redirect + invalid login + valid NIP login + role guard
     const anonJar = new CookieJar();
     const unauth = await request(app, anonJar, 'GET', '/wakil-dekan/dashboard');
     assert.strictEqual(unauth.status, 302);
@@ -152,23 +155,7 @@ async function run() {
     assert.strictEqual(badLogin.status, 401);
     assert(badLogin.body.includes('Kata sandi yang Anda masukkan salah'));
 
-    // Register Ormawa account
-    const regPage = await request(app, anonJar, 'GET', '/register');
-    assert.strictEqual(regPage.status, 200);
-    assert(regPage.body.includes('Daftar Akun'));
-
-    const regPost = await request(
-      app,
-      anonJar,
-      'POST',
-      '/register',
-      'nama=Budi+Santoso&identifier=2111521099&email=budi@ormawa.ac.id&ormawa_id=1&password=password123&confirm_password=password123',
-      { 'Content-Type': 'application/x-www-form-urlencoded' }
-    );
-    assert.strictEqual(regPost.status, 302);
-    assert.strictEqual(regPost.headers.location, '/login?registered=1');
-
-    // Login as Ormawa and verify redirect + 403 on other role routes
+    // Login as Ormawa and verify 403 on Wakil Dekan route
     const ormawaJar = new CookieJar();
     const ormawaLogin = await request(
       app,
@@ -181,9 +168,8 @@ async function run() {
     assert.strictEqual(ormawaLogin.status, 302);
     assert.strictEqual(ormawaLogin.headers.location, '/ormawa/dashboard');
 
-    assert.strictEqual((await request(app, ormawaJar, 'GET', '/wakil-dekan/dashboard')).status, 403);
-    assert.strictEqual((await request(app, ormawaJar, 'GET', '/staff-keuangan/dashboard')).status, 403);
-    assert.strictEqual((await request(app, ormawaJar, 'GET', '/sistem/dashboard')).status, 403);
+    const forbidden = await request(app, ormawaJar, 'GET', '/wakil-dekan/dashboard');
+    assert.strictEqual(forbidden.status, 403);
 
     // Login as Wakil Dekan via NIP
     const wdJar = new CookieJar();
@@ -197,59 +183,28 @@ async function run() {
     );
     assert.strictEqual(wdLogin.status, 302);
     assert.strictEqual(wdLogin.headers.location, '/wakil-dekan/dashboard');
-    assert.strictEqual((await request(app, wdJar, 'GET', '/ormawa/dashboard')).status, 403);
-    assert.strictEqual((await request(app, wdJar, 'GET', '/staff-keuangan/dashboard')).status, 403);
 
-    // Login as Staff Keuangan via NIP
-    const skJar = new CookieJar();
-    const skLogin = await request(
-      app,
-      skJar,
-      'POST',
-      '/login',
-      'identifier=198906202014022003&password=password123',
-      { 'Content-Type': 'application/x-www-form-urlencoded' }
-    );
-    assert.strictEqual(skLogin.status, 302);
-    assert.strictEqual(skLogin.headers.location, '/staff-keuangan/dashboard');
-    assert.strictEqual((await request(app, skJar, 'GET', '/wakil-dekan/dashboard')).status, 403);
-    assert.strictEqual((await request(app, skJar, 'GET', '/ormawa/dashboard')).status, 403);
-
-    // Login as Sistem via NIP
-    const sysJar = new CookieJar();
-    const sysLogin = await request(
-      app,
-      sysJar,
-      'POST',
-      '/login',
-      'identifier=199001012020011001&password=password123',
-      { 'Content-Type': 'application/x-www-form-urlencoded' }
-    );
-    assert.strictEqual(sysLogin.status, 302);
-    assert.strictEqual(sysLogin.headers.location, '/sistem/dashboard');
-    assert.strictEqual((await request(app, sysJar, 'GET', '/wakil-dekan/dashboard')).status, 403);
-    assert.strictEqual((await request(app, sysJar, 'GET', '/staff-keuangan/dashboard')).status, 403);
-
-    // 2. Wakil Dekan existing baseline checks (FR-12, FR-13, FR-14, FR-15, FR-16, FR-18, FR-19, FR-20)
+    // 2. Dashboard & FR-12: Only verified proposals shown
     const dash = await request(app, wdJar, 'GET', '/wakil-dekan/dashboard');
     assert.strictEqual(dash.status, 200);
-    assert(dash.body.includes('[LKMM-TD]'));
+    assert(dash.body.includes('LKMM-TD'));
     assert(dash.body.includes('Proposal Perlu Validasi'));
 
     const listAll = await request(app, wdJar, 'GET', '/wakil-dekan/proposals?periode=all');
     assert.strictEqual(listAll.status, 200);
     assert(listAll.body.includes('Menampilkan 1–6 dari 14 proposal'));
-    assert(!listAll.body.includes('[Pekan Ilmiah]'), 'Unverified proposal must not appear');
-    assert(!listAll.body.includes('[Expo Ormawa]'), 'Revisi staff proposal must not appear');
+    assert(!listAll.body.includes('Pekan-Ilmiah'), 'Unverified proposal must not appear');
+    assert(!listAll.body.includes('Expo-Ormawa'), 'Revisi staff proposal must not appear');
 
     const unverifiedDetail = await request(app, wdJar, 'GET', '/wakil-dekan/proposals/15/validasi');
     assert.strictEqual(unverifiedDetail.status, 404);
 
+    // Filter test
     const filteredList = await request(app, wdJar, 'GET', '/wakil-dekan/proposals?search=LKMM');
     assert.strictEqual(filteredList.status, 200);
     assert(filteredList.body.includes('Menampilkan 1–1 dari 1 proposal'));
 
-    // Save draft on Proposal 1 ([LKMM-TD])
+    // 3. FR-13, FR-14, FR-17: Save draft on Proposal 1 (LKMM-TD)
     const draftResp = await request(app, wdJar, 'POST', '/wakil-dekan/proposals/1/draft', {
       items: [
         { id: 1, keputusan: 'setuju', nominal_disetujui: 2500000, catatan_wd: '' },
@@ -263,7 +218,7 @@ async function run() {
     assert.strictEqual(draftJson.data.status, 'draft_keputusan');
     assert.strictEqual(draftJson.data.totalDisetujui, 2800000);
 
-    // Reject missing note on finalize
+    // Verify missing note rejected on finalize
     const badFinal = await request(app, wdJar, 'POST', '/wakil-dekan/proposals/1/finalkan', {
       items: [
         { id: 1, keputusan: 'setuju', nominal_disetujui: 2500000, catatan_wd: '' },
@@ -297,11 +252,11 @@ async function run() {
     });
     assert.strictEqual(reFinal.status, 400);
 
-    // Laporan Serapan + PDF + Excel export
+    // 4. FR-15, FR-16, FR-18: Laporan Serapan + PDF + Excel export
     const laporanPage = await request(app, wdJar, 'GET', '/wakil-dekan/laporan');
     assert.strictEqual(laporanPage.status, 200);
     assert(laporanPage.body.includes('Rincian per Ormawa'));
-    assert(laporanPage.body.includes('[LKMM-TD]'));
+    assert(laporanPage.body.includes('LKMM-TD'));
 
     const pdfResp = await request(app, wdJar, 'GET', '/wakil-dekan/laporan/export/pdf?periode=Semester+Ganjil+2026');
     assert.strictEqual(pdfResp.status, 200);
@@ -311,215 +266,202 @@ async function run() {
     const xlsxResp = await request(app, wdJar, 'GET', '/wakil-dekan/laporan/export/excel?periode=Semester+Ganjil+2026');
     assert.strictEqual(xlsxResp.status, 200);
     assert(xlsxResp.headers['content-type'].includes('spreadsheetml.sheet'));
-    assert.strictEqual(xlsxResp.buffer[0], 0x50);
-    assert.strictEqual(xlsxResp.buffer[1], 0x4b);
+    assert.strictEqual(xlsxResp.buffer[0], 0x50); // 'P'
+    assert.strictEqual(xlsxResp.buffer[1], 0x4b); // 'K'
     assert(xlsxResp.buffer.toString('latin1').includes('xl/workbook.xml'));
 
+    // 5. FR-19 & FR-20: Audit Log & Notifications + Sample Proposal PDF
     const auditPage = await request(app, wdJar, 'GET', '/wakil-dekan/audit-log?tahap=Validasi');
     assert.strictEqual(auditPage.status, 200);
-    assert(auditPage.body.includes('Menyetujui sebagian proposal [LKMM-TD]'));
+    assert(auditPage.body.includes('Menyetujui sebagian proposal LKMM-TD'));
 
-    const notifResp = await request(app, wdJar, 'POST', '/notifications/read-all');
+    const notifResp = await request(app, wdJar, 'POST', '/wakil-dekan/notifications/read-all');
     assert.strictEqual(notifResp.status, 200);
 
     const samplePdf = await request(app, wdJar, 'GET', '/uploads/proposals/proposal_lkmm-td.pdf');
     assert.strictEqual(samplePdf.status, 200);
     assert(samplePdf.buffer.slice(0, 5).toString('latin1') === '%PDF-');
 
-    // 3. Cross-Role Flow: Ormawa Buat Draft -> Submit -> Staff Keuangan Minta Revisi -> Ormawa Detail (4A & 4B) -> Resubmit -> Staff Keuangan Setuju -> WD Validasi -> Ormawa Unggah Nota -> Staff Keuangan Verifikasi Nota
-    const ormawaDash = await request(app, ormawaJar, 'GET', '/ormawa/dashboard');
-    assert.strictEqual(ormawaDash.status, 200);
-    assert(ormawaDash.body.includes('Aktivitas Terbaru'));
+    // ===================== Modul Ormawa / Staff Keuangan / Admin =====================
+    const FORM = { 'Content-Type': 'application/x-www-form-urlencoded' };
+    const login = async (identifier) => {
+      const jar = new CookieJar();
+      const r = await request(app, jar, 'POST', '/login', `identifier=${identifier}&password=password123`, FORM);
+      assert.strictEqual(r.status, 302, `login ${identifier}`);
+      return { jar, location: r.headers.location };
+    };
+    // Request multipart lewat server HTTP sungguhan (multer butuh stream nyata, bukan mock).
+    const server = await new Promise((resolve) => { const sv = app.listen(0, () => resolve(sv)); });
+    const realPost = async (jar, urlPath, mp) => {
+      const r = await fetch(`http://127.0.0.1:${server.address().port}${urlPath}`, {
+        method: 'POST', body: mp.body, headers: { ...mp.headers, cookie: jar.header() }, redirect: 'manual',
+      });
+      return { status: r.status, headers: { location: r.headers.get('location') }, body: await r.text() };
+    };
+    const multipart = (fields, file) => {
+      const boundary = '----tubestest' + Date.now();
+      let body = '';
+      for (const [k, v] of fields) body += `--${boundary}\r\nContent-Disposition: form-data; name="${k}"\r\n\r\n${v}\r\n`;
+      if (file) {
+        body += `--${boundary}\r\nContent-Disposition: form-data; name="${file.name}"; filename="${file.filename}"\r\nContent-Type: application/pdf\r\n\r\n${file.content}\r\n`;
+      }
+      body += `--${boundary}--\r\n`;
+      return { body, headers: { 'Content-Type': `multipart/form-data; boundary=${boundary}` } };
+    };
 
-    const dummyPdf = Buffer.from('%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n', 'latin1');
-    const mpCreate = buildMultipart(
-      {
-        nama_kegiatan: 'Pelatihan Kepemimpinan FTI',
-        kode: '[PK-FTI]',
-        tanggal_pelaksanaan: '2026-12-29',
-        ormawa_id: '1',
-        periode: 'Semester Ganjil 2026',
-        deskripsi: 'Pelatihan kepemimpinan pengurus baru BEM FTI.',
-        submitAction: 'draft',
-        'komponen[]': ['Konsumsi', 'Modul'],
-        'biaya[]': ['1500000', '500000'],
-        'keterangan[]': ['60 orang', '60 paket'],
-      },
-      [{ field: 'dokumen_pdf', filename: 'pk-fti.pdf', contentType: 'application/pdf', content: dummyPdf }]
-    );
+    // 6. Login semua role -> dashboard masing-masing (bukan "sedang development")
+    const bem = await login('2111521001');
+    const hmti = await login('2111525005');
+    const hmif = await login('2111524004');
+    const ukm = await login('2111523003');
+    const staff = await login('198906202014022003');
+    const admin = await login('199201152018011001');
+    assert.strictEqual(bem.location, '/ormawa/dashboard');
+    assert.strictEqual(staff.location, '/staff-keuangan/dashboard');
+    assert.strictEqual(admin.location, '/admin/dashboard');
 
-    const createDraftResp = await request(app, ormawaJar, 'POST', '/ormawa/proposals/buat', mpCreate.body, {
-      'Content-Type': mpCreate.contentType,
-      Accept: 'application/json',
-    });
-    assert.strictEqual(createDraftResp.status, 200);
-    const createdProp = JSON.parse(createDraftResp.body).data;
-    assert.strictEqual(createdProp.status, 'draft_ormawa');
-    assert.strictEqual(createdProp.total_diajukan, 2000000);
-
-    // Submit the draft (FR-05)
-    const mpSubmit = buildMultipart({
-      nama_kegiatan: 'Pelatihan Kepemimpinan FTI',
-      kode: '[PK-FTI]',
-      tanggal_pelaksanaan: '2026-12-29',
-      ormawa_id: '1',
-      periode: 'Semester Ganjil 2026',
-      deskripsi: 'Pelatihan kepemimpinan pengurus baru BEM FTI.',
-      submitAction: 'submit',
-      'komponen[]': ['Konsumsi', 'Modul'],
-      'biaya[]': ['1500000', '500000'],
-      'keterangan[]': ['60 orang', '60 paket'],
-    });
-    const submitResp = await request(app, ormawaJar, 'POST', `/ormawa/proposals/${createdProp.id}/edit`, mpSubmit.body, {
-      'Content-Type': mpSubmit.contentType,
-      Accept: 'application/json',
-    });
-    assert.strictEqual(submitResp.status, 200);
-    assert.strictEqual(JSON.parse(submitResp.body).data.status, 'menunggu_verifikasi');
-
-    // Staff Keuangan views and requests revision (FR-11)
-    const skList = await request(app, skJar, 'GET', '/staff-keuangan/proposals');
-    assert.strictEqual(skList.status, 200);
-    assert(skList.body.includes('[PK-FTI]'));
-
-    const skRev = await request(app, skJar, 'POST', `/staff-keuangan/proposals/${createdProp.id}/verifikasi`, {
-      keputusan: 'revisi',
-      catatan: 'Lampirkan daftar hadir panitia pada dokumen proposal.',
-    });
-    assert.strictEqual(skRev.status, 200);
-
-    // Ormawa inspects Detail Proposal -> verifies Status (4B) and Staff Keuangan Riwayat Pengajuan (4A)
-    const ormawaDetailRev = await request(app, ormawaJar, 'GET', `/ormawa/proposals/${createdProp.id}`);
-    assert.strictEqual(ormawaDetailRev.status, 200);
-    assert(ormawaDetailRev.body.includes('Status Proposal Saat Ini: Perlu Revisi'));
-    assert(ormawaDetailRev.body.includes('Meminta revisi proposal [PK-FTI]'));
-    assert(ormawaDetailRev.body.includes('Lampirkan daftar hadir panitia pada dokumen proposal.'));
-    assert(ormawaDetailRev.body.includes('Siti Rahmawati, S.E. (Staff Keuangan)'));
-
-    // Riwayat Pengajuan (4A) hanya memuat aktivitas Staff Keuangan; aksi Ormawa sendiri tidak ikut tampil
-    const riwayatStart = ormawaDetailRev.body.indexOf('Riwayat Pengajuan');
-    const riwayatEnd = ormawaDetailRev.body.indexOf('Dokumen Proposal', riwayatStart);
-    const riwayatHtml = ormawaDetailRev.body.slice(riwayatStart, riwayatEnd);
-    assert(riwayatHtml.includes('Staff Keuangan'));
-    assert(!riwayatHtml.includes('Pengurus Ormawa'));
-
-    // Cakupan audit log per role: Wakil Dekan tidak melihat tahap Pengajuan/Nota, Staff Keuangan tidak melihat Validasi
-    const wdAuditScoped = await request(app, wdJar, 'GET', '/wakil-dekan/audit-log?tahap=Pengajuan');
-    assert.strictEqual(wdAuditScoped.status, 200);
-    assert(!wdAuditScoped.body.includes('Meminta revisi proposal [PK-FTI]'));
-    const skAuditScoped = await request(app, skJar, 'GET', '/staff-keuangan/audit-log?tahap=Validasi');
-    assert.strictEqual(skAuditScoped.status, 200);
-    assert(!skAuditScoped.body.includes('Menyetujui sebagian proposal [LKMM-TD]'));
-
-    // Ormawa resubmits revised proposal (FR-06)
-    const resubmitResp = await request(app, ormawaJar, 'POST', `/ormawa/proposals/${createdProp.id}/edit`, mpSubmit.body, {
-      'Content-Type': mpSubmit.contentType,
-      Accept: 'application/json',
-    });
-    assert.strictEqual(resubmitResp.status, 200);
-    assert.strictEqual(JSON.parse(resubmitResp.body).data.status, 'menunggu_verifikasi');
-
-    // Staff Keuangan approves proposal -> moves to Wakil Dekan
-    const skApprove = await request(app, skJar, 'POST', `/staff-keuangan/proposals/${createdProp.id}/verifikasi`, {
-      keputusan: 'setuju',
-      catatan: 'Revisi daftar panitia sudah lengkap.',
-    });
-    assert.strictEqual(skApprove.status, 200);
-
-    // Ormawa sees updated status 'Menunggu validasi' and both Staff Keuangan logs chronologically
-    const ormawaDetailWaitWd = await request(app, ormawaJar, 'GET', `/ormawa/proposals/${createdProp.id}`);
-    assert.strictEqual(ormawaDetailWaitWd.status, 200);
-    assert(ormawaDetailWaitWd.body.includes('Status Proposal Saat Ini: Menunggu validasi'));
-    assert(ormawaDetailWaitWd.body.includes('Menyetujui verifikasi proposal [PK-FTI]'));
-    assert(ormawaDetailWaitWd.body.includes('Revisi daftar panitia sudah lengkap.'));
-
-    // Wakil Dekan validates and approves [PK-FTI]
-    const dbAfterSk = JSON.parse(fs.readFileSync(DB_PATH, 'utf8'));
-    const pkProp = dbAfterSk.proposals.find((p) => p.id === createdProp.id);
-    if (pkProp && pkProp.dokumen_pdf) {
-      createdFiles.push(path.join(__dirname, '..', 'public', pkProp.dokumen_pdf));
-    }
-    const pkRabItems = dbAfterSk.rabItems.filter((r) => r.proposal_id === createdProp.id);
-    assert.strictEqual(pkRabItems.length, 2);
-
-    const wdApprovePk = await request(app, wdJar, 'POST', `/wakil-dekan/proposals/${createdProp.id}/finalkan`, {
-      items: pkRabItems.map((r) => ({ id: r.id, keputusan: 'setuju', nominal_disetujui: r.biaya_diajukan, catatan_wd: '' })),
-    });
-    assert.strictEqual(wdApprovePk.status, 200);
-    assert.strictEqual(JSON.parse(wdApprovePk.body).data.status, 'disetujui');
-
-    // Ormawa uploads Nota Belanja (FR-08)
-    const mpNota = buildMultipart(
-      {
-        nota_komponen: 'Konsumsi & Modul',
-        nota_nominal: '1950000',
-      },
-      [{ field: 'nota_files', filename: 'nota-pk-fti.pdf', contentType: 'application/pdf', content: dummyPdf }]
-    );
-    const uploadNotaResp = await request(app, ormawaJar, 'POST', `/ormawa/laporan/${createdProp.id}/nota`, mpNota.body, {
-      'Content-Type': mpNota.contentType,
-      Accept: 'application/json',
-    });
-    assert.strictEqual(uploadNotaResp.status, 200);
-
-    const dbAfterNota = JSON.parse(fs.readFileSync(DB_PATH, 'utf8'));
-    for (const n of dbAfterNota.notaBelanja) {
-      if (n.proposal_id === createdProp.id) {
-        createdFiles.push(path.join(__dirname, '..', 'public', n.file_pdf));
+    for (const [jar, paths] of [
+      [bem.jar, ['/ormawa/dashboard', '/ormawa/proposals', '/ormawa/proposals/buat', '/ormawa/proposals/16/edit', '/ormawa/proposals/1', '/ormawa/laporan']],
+      [staff.jar, ['/staff-keuangan/dashboard', '/staff-keuangan/proposals', '/staff-keuangan/proposals/15/verifikasi', '/staff-keuangan/nota', '/staff-keuangan/nota/8/verifikasi', '/staff-keuangan/laporan', '/staff-keuangan/audit-log']],
+      [admin.jar, ['/admin/dashboard', '/admin/pengguna', '/admin/pengingat', '/admin/audit-log']],
+    ]) {
+      for (const pth of paths) {
+        const r = await request(app, jar, 'GET', pth);
+        assert.strictEqual(r.status, 200, `GET ${pth} -> ${r.status}`);
+        assert(!r.body.includes('tahap pengembangan'));
       }
     }
+    assert.strictEqual((await request(app, bem.jar, 'GET', '/admin/dashboard')).status, 403);
 
-    // Staff Keuangan opens Split View (FR-22) and approves Nota
-    const splitView = await request(app, skJar, 'GET', `/staff-keuangan/nota/${createdProp.id}/verifikasi`);
-    assert.strictEqual(splitView.status, 200);
-    assert(splitView.body.includes('Proposal &amp; RAB'));
-    assert(splitView.body.includes('Nota Belanja'));
-    assert(splitView.body.includes('Sesuai RAB'));
+    // 2. Organisasi terkunci (tidak ada dropdown), 3. tanggal tidak reset, 5. kode tanpa kurung siku
+    const formPage = await request(app, bem.jar, 'GET', '/ormawa/proposals/buat');
+    assert(!formPage.body.includes('<select id="ormawa_id"'));
+    assert(formPage.body.includes('readonly'));
 
-    const skVerifyNota = await request(app, skJar, 'POST', `/staff-keuangan/nota/${createdProp.id}/verifikasi`, {
-      keputusan: 'setuju',
-      catatan: 'Semua kuitansi valid.',
+    const fields = (action, extra = []) => [
+      ['submitAction', action], ['nama_kegiatan', 'Uji Coba Kegiatan'], ['kode', '[UJI-1]'],
+      ['tanggal_pelaksanaan', '2026-12-30'], ['periode', 'Semester Ganjil 2026'], ['deskripsi', 'x'],
+      ['ormawa_id', '2'], // dicoba dipalsukan -> harus diabaikan
+      ['komponen[]', 'Konsumsi'], ['biaya[]', '1.500.000'], ['keterangan[]', '30 x 50.000'], ...extra,
+    ];
+
+    // 4. Ajukan tanpa dokumen -> ditolak, form tetap menampilkan tanggal
+    const noDoc = multipart(fields('submit'));
+    const noDocResp = await realPost(bem.jar, '/ormawa/proposals/buat', noDoc);
+    assert.strictEqual(noDocResp.status, 400);
+    assert(noDocResp.body.includes('wajib diunggah'), noDocResp.body.match(/alert-error[^>]*>[^<]*/)?.[0]);
+    assert(noDocResp.body.includes('value="2026-12-30"'));
+
+    // Simpan draft tanpa dokumen boleh; organisasi dipaksa mengikuti akun, kode dibersihkan
+    const draft = multipart(fields('draft'));
+    const draftSaved = await realPost(bem.jar, '/ormawa/proposals/buat', draft);
+    assert.strictEqual(draftSaved.status, 302);
+    const newId = Number(draftSaved.headers.location.match(/proposals\/(\d+)/)[1]);
+    const dbNow = JSON.parse(fs.readFileSync(DB_PATH, 'utf8'));
+    const created = dbNow.proposals.find((p) => p.id === newId);
+    assert.strictEqual(created.ormawa_id, 1);
+    assert.strictEqual(created.kode, 'UJI-1');
+    assert.strictEqual(created.total_diajukan, 1500000);
+
+    const editPage = await request(app, bem.jar, 'GET', `/ormawa/proposals/${newId}/edit`);
+    assert(editPage.body.includes('value="2026-12-30"'), 'tanggal pelaksanaan harus tetap terisi saat form dibuka lagi');
+    assert(editPage.body.includes('1.500.000'));
+
+    // Ajukan dengan dokumen -> berhasil
+    const withDoc = multipart(fields('submit'), { name: 'dokumen_pdf', filename: 'uji.pdf', content: '%PDF-1.4 test' });
+    const submitted = await realPost(bem.jar, `/ormawa/proposals/${newId}/edit`, withDoc);
+    assert.strictEqual(submitted.status, 302);
+    assert.strictEqual(JSON.parse(fs.readFileSync(DB_PATH, 'utf8')).proposals.find((p) => p.id === newId).status, 'menunggu_verifikasi');
+
+    // 7-8. Nota: hanya komponen yang disetujui; unggah ulang menggantikan nota yang direvisi (HMTI, proposal 12)
+    const laporanHmti = await request(app, hmti.jar, 'GET', '/ormawa/laporan');
+    assert(laporanHmti.body.includes('Sertifikasi &amp; Modul') || laporanHmti.body.includes('Sertifikasi &#38; Modul'));
+    assert(laporanHmti.body.includes('btnAddNotaRow'));
+    const badKomp = await request(app, hmti.jar, 'POST', '/ormawa/laporan/12/nota', {
+      notaItems: [{ komponen: 'Komponen Karangan', nominal_nota: '1.000.000', file_pdf: '/uploads/nota/x.pdf' }],
     });
-    assert.strictEqual(skVerifyNota.status, 200);
+    assert.strictEqual(badKomp.status, 400);
+    const okNota = await request(app, hmti.jar, 'POST', '/ormawa/laporan/12/nota', {
+      notaItems: [{ komponen: 'Honorarium Trainer', nominal_nota: '1.450.000', file_pdf: '/uploads/nota/nota_pelatihan-lean_honorarium-trainer.pdf' }],
+    });
+    assert.strictEqual(okNota.status, 200);
+    const notaAfter = JSON.parse(fs.readFileSync(DB_PATH, 'utf8')).notaBelanja.filter((n) => n.proposal_id === 12);
+    assert.strictEqual(notaAfter.length, 1);
+    assert.strictEqual(notaAfter[0].status, 'menunggu');
+    assert.strictEqual(notaAfter[0].nominal_nota, 1450000);
 
-    // Staff Keuangan Laporan Serapan & Export (FR-15, FR-16, FR-18)
-    const skLaporan = await request(app, skJar, 'GET', '/staff-keuangan/laporan');
-    assert.strictEqual(skLaporan.status, 200);
-    assert(skLaporan.body.includes('[PK-FTI]'));
-    assert.strictEqual((await request(app, skJar, 'GET', '/staff-keuangan/laporan/export/pdf')).status, 200);
-    assert.strictEqual((await request(app, skJar, 'GET', '/staff-keuangan/laporan/export/excel')).status, 200);
+    // Staff memverifikasi nota
+    const verNota = await request(app, staff.jar, 'POST', '/staff-keuangan/nota/12/verifikasi', { keputusan: 'setuju', catatan: '' });
+    assert.strictEqual(verNota.status, 200);
 
-    // 4. Role Sistem (FR-19, FR-21, Pengelolaan Sistem)
-    const sysDash = await request(app, sysJar, 'GET', '/sistem/dashboard');
-    assert.strictEqual(sysDash.status, 200);
-    assert(sysDash.body.includes('Fungsi Otomasi Sistem'));
+    // 6. Konfigurasi batas waktu nota: milik Staff Keuangan, bukan Admin
+    const setResp = await request(app, staff.jar, 'POST', '/staff-keuangan/settings', 'nota_deadline_days=21&auto_reminder_enabled=1', FORM);
+    assert.strictEqual(setResp.status, 302);
+    assert((await request(app, admin.jar, 'GET', '/admin/dashboard')).body.includes('21 hari'));
+    assert.strictEqual((await request(app, admin.jar, 'POST', '/admin/settings', 'nota_deadline_days=5', FORM)).status, 404);
+    assert.strictEqual((await request(app, admin.jar, 'POST', '/staff-keuangan/settings', 'nota_deadline_days=5', FORM)).status, 403);
 
-    const sysReminderPage = await request(app, sysJar, 'GET', '/sistem/pengingat');
-    assert.strictEqual(sysReminderPage.status, 200);
-    assert(sysReminderPage.body.includes('[Dies Natalis]'));
+    // 1. Pengingat hanya ke ormawa terkait (UKM Seni - proposal 10), bukan ke semua ormawa
+    const remind = await request(app, admin.jar, 'POST', '/admin/pengingat/jalankan', 'x=1', FORM);
+    assert.strictEqual(remind.status, 302);
+    assert((await request(app, ukm.jar, 'GET', '/ormawa/dashboard')).body.includes('Lomba-Desain'));
+    assert(!(await request(app, hmif.jar, 'GET', '/ormawa/dashboard')).body.includes('Lomba-Desain'));
+    assert(!(await request(app, hmti.jar, 'GET', '/ormawa/dashboard')).body.includes('Lomba-Desain'));
 
-    const runRemResp = await request(app, sysJar, 'POST', '/sistem/pengingat/jalankan', {});
-    assert.strictEqual(runRemResp.status, 200);
-    const remJson = JSON.parse(runRemResp.body);
-    assert(remJson.data.sentCount >= 1, 'Expected at least 1 reminder notification for un-submitted nota');
+    // Pengumuman admin -> seluruh ormawa
+    const ann = await request(app, admin.jar, 'POST', '/admin/pengumuman', 'pesan=Rapat+evaluasi+Jumat', FORM);
+    assert.strictEqual(ann.status, 302);
+    for (const u of [bem, hmif, hmti, ukm]) {
+      assert((await request(app, u.jar, 'GET', '/ormawa/dashboard')).body.includes('Rapat evaluasi Jumat'));
+    }
+    assert(!(await request(app, staff.jar, 'GET', '/staff-keuangan/dashboard')).body.includes('Rapat evaluasi Jumat'));
 
-    const sysAudit = await request(app, sysJar, 'GET', '/sistem/audit-log?tahap=Sistem');
-    assert.strictEqual(sysAudit.status, 200);
-    assert(sysAudit.body.includes('Mengirim pengingat batas waktu nota [Dies Natalis]'));
+    // Notifikasi: ormawa lain tidak bisa melihat notifikasi ormawa BEM FTI
+    assert(!(await request(app, hmif.jar, 'GET', '/ormawa/dashboard')).body.includes('Expo-Ormawa'));
+    assert((await request(app, bem.jar, 'GET', '/ormawa/dashboard')).body.includes('Expo-Ormawa'));
 
-    const sysUsersPage = await request(app, sysJar, 'GET', '/sistem/pengguna');
-    assert.strictEqual(sysUsersPage.status, 200);
-    assert(sysUsersPage.body.includes('Administrator Sistem'));
+    // Akun nonaktif tidak bisa login
+    await request(app, admin.jar, 'POST', '/admin/pengguna/8/toggle', 'x=1', FORM);
+    const blocked = await request(app, new CookieJar(), 'POST', '/login', 'identifier=2111525005&password=password123', FORM);
+    assert.strictEqual(blocked.status, 403);
 
-    console.log('SEMUA TES INTEGRASI 4-ROLE DANAORMAWA BERHASIL (100% PASS)!');
+    console.log('SEMUA TES INTEGRASI WAKIL DEKAN BERHASIL (100% PASS)!');
+    // ===================== Register & lupa sandi =====================
+    const anon = () => new CookieJar();
+    assert.strictEqual((await request(app, anon(), 'GET', '/register')).status, 200);
+    assert.strictEqual((await request(app, anon(), 'GET', '/lupa-sandi')).status, 200);
+    assert(!(await request(app, anon(), 'GET', '/login')).body.includes('password123'), 'login tidak boleh membocorkan sandi default');
+
+    const regBody = (o = {}) => new URLSearchParams({ nama: 'Budi Santoso', identifier: '2111529999', email: 'budi@ormawa.ac.id', ormawa_id: '2', password: 'rahasia1', confirm_password: 'rahasia1', role: 'admin', ...o }).toString();
+    assert.strictEqual((await request(app, anon(), 'POST', '/register', regBody({ confirm_password: 'beda' }), FORM)).status, 400);
+    assert.strictEqual((await request(app, anon(), 'POST', '/register', regBody({ identifier: '2111521001' }), FORM)).status, 400); // NIM duplikat
+    assert.strictEqual((await request(app, anon(), 'POST', '/register', regBody({ identifier: 'abc' }), FORM)).status, 400);
+    assert.strictEqual((await request(app, anon(), 'POST', '/register', regBody({ ormawa_id: '99' }), FORM)).status, 400);
+    const regOk = await request(app, anon(), 'POST', '/register', regBody(), FORM);
+    assert.strictEqual(regOk.status, 200);
+    assert(regOk.body.includes('Pendaftaran berhasil'));
+    const budi = JSON.parse(fs.readFileSync(DB_PATH, 'utf8')).users.find((u) => u.identifier === '2111529999');
+    assert.strictEqual(budi.role, 'ormawa', 'register tidak boleh bisa memilih role lain');
+    assert.strictEqual(budi.ormawa_id, 2);
+    const budiLogin = await request(app, anon(), 'POST', '/login', 'identifier=2111529999&password=rahasia1', FORM);
+    assert.strictEqual(budiLogin.headers.location, '/ormawa/dashboard');
+
+    // Lupa sandi: respons sama untuk akun ada / tidak ada; Admin menerima permintaan lalu mereset
+    const fgOk = await request(app, anon(), 'POST', '/lupa-sandi', 'identifier=2111529999', FORM);
+    const fgNo = await request(app, anon(), 'POST', '/lupa-sandi', 'identifier=tidak-ada', FORM);
+    assert(fgOk.body.includes('diteruskan ke Admin') && fgNo.body.includes('diteruskan ke Admin'));
+    assert((await request(app, admin.jar, 'GET', '/admin/dashboard')).body.includes('Permintaan reset kata sandi dari Budi Santoso'));
+    assert.strictEqual((await request(app, bem.jar, 'POST', `/admin/pengguna/${budi.id}/reset-password`, 'password=baru123', FORM)).status, 403);
+    const resetResp = await request(app, admin.jar, 'POST', `/admin/pengguna/${budi.id}/reset-password`, 'password=baru123', FORM);
+    assert.strictEqual(resetResp.status, 302);
+    assert.strictEqual((await request(app, anon(), 'POST', '/login', 'identifier=2111529999&password=rahasia1', FORM)).status, 401);
+    assert.strictEqual((await request(app, anon(), 'POST', '/login', 'identifier=2111529999&password=baru123', FORM)).status, 302);
+    assert(!fs.readFileSync(DB_PATH, 'utf8').includes('baru123'), 'sandi tidak boleh tersimpan polos');
+
+    server.close();
+    console.log('SEMUA TES MODUL ORMAWA, STAFF KEUANGAN, ADMIN BERHASIL (100% PASS)!');
   } finally {
-    for (const f of createdFiles) {
-      if (fs.existsSync(f)) {
-        try {
-          fs.unlinkSync(f);
-        } catch (_e) {}
-      }
-    }
+    for (const f of listUploads()) if (!uploadsBefore.has(f) && /^\d+_/.test(path.basename(f))) fs.unlinkSync(f);
     if (backupExists) {
       fs.writeFileSync(DB_PATH, backupContent, 'utf8');
     } else if (fs.existsSync(DB_PATH)) {

@@ -1,0 +1,186 @@
+<%- include('../partials/head', { pageTitle: 'Manajemen Pengguna' }) %>
+
+<div class="app-shell">
+  <%- include('../partials/sidebar', { activeNav: 'pengguna' }) %>
+
+  <main class="main-content">
+    <%- include('../partials/topbar', {
+      heading: 'Manajemen Pengguna & Ormawa',
+      subtitle: 'Kelola akun empat role dan master data organisasi mahasiswa'
+    }) %>
+
+    <% if (flashMessage) { %>
+      <div class="alert-success"><%= flashMessage %></div>
+    <% } %>
+    <% if (errorMessage) { %>
+      <div class="alert-error"><%= errorMessage %></div>
+    <% } %>
+
+    <section class="card">
+      <h2 class="card-title">Daftar Akun Pengguna</h2>
+      <div class="table-responsive">
+        <table class="data-table pengguna-table">
+          <thead>
+            <tr>
+              <th>Nama</th>
+              <th>NIP / NIM</th>
+              <th>Email</th>
+              <th>Role</th>
+              <th>Ormawa</th>
+              <th class="text-center">Status</th>
+              <th>Aksi</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% users.forEach(function(u) { %>
+              <tr>
+                <td style="font-weight:600;"><%= u.nama %></td>
+                <td><%= u.identifier %></td>
+                <td><%= u.email %></td>
+                <td><span class="chip chip-info"><%= fmt.getRoleDisplayName(u.role) %></span></td>
+                <td><%= u.ormawa_singkatan || '-' %></td>
+                <td class="text-center">
+                  <span class="chip <%= u.is_active === 0 ? 'chip-danger' : 'chip-success' %>">
+                    <%= u.is_active === 0 ? 'Nonaktif' : 'Aktif' %>
+                  </span>
+                </td>
+                <td>
+                  <div class="aksi-cell">
+                    <button type="button" class="btn btn-outline btn-sm btn-reset-pw"
+                            data-user-id="<%= u.id %>" data-user-name="<%= u.nama %>">Reset Sandi</button>
+                    <% if (currentUser && Number(u.id) !== Number(currentUser.id)) { %>
+                      <form method="POST" action="/admin/pengguna/<%= u.id %>/toggle" style="margin:0;">
+                        <button type="submit" class="btn btn-outline btn-sm <%= u.is_active === 0 ? '' : 'btn-danger-outline' %>">
+                          <%= u.is_active === 0 ? 'Aktifkan' : 'Nonaktifkan' %>
+                        </button>
+                      </form>
+                    <% } %>
+                  </div>
+                </td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="info-boxes-grid">
+      <div class="card" style="margin-bottom:0;">
+        <h2 class="card-title">Tambah Pengguna Baru</h2>
+        <form method="POST" action="/admin/pengguna">
+          <div class="form-group">
+            <label for="u_nama">Nama Lengkap</label>
+            <input type="text" id="u_nama" name="nama" class="rab-input" required />
+          </div>
+          <div class="ormawa-info-grid-2">
+            <div class="form-group">
+              <label for="u_identifier">NIP / NIM</label>
+              <input type="text" id="u_identifier" name="identifier" class="rab-input" required />
+            </div>
+            <div class="form-group">
+              <label for="u_email">Email</label>
+              <input type="email" id="u_email" name="email" class="rab-input" required />
+            </div>
+          </div>
+          <div class="ormawa-info-grid-2">
+            <div class="form-group">
+              <label for="u_role">Role</label>
+              <select id="u_role" name="role" class="filter-select" style="width:100%;" required>
+                <option value="ormawa">Pengurus Ormawa</option>
+                <option value="staff_keuangan">Staff Keuangan</option>
+                <option value="wakil_dekan">Wakil Dekan</option>
+                <option value="admin">Admin</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="u_ormawa">Ormawa (Khusus Role Ormawa)</label>
+              <select id="u_ormawa" name="ormawa_id" class="filter-select" style="width:100%;">
+                <option value="">- Tidak Ada -</option>
+                <% ormawaList.forEach(function(o) { %>
+                  <option value="<%= o.id %>"><%= o.singkatan %></option>
+                <% }) %>
+              </select>
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="u_password">Kata Sandi Awal</label>
+            <input type="password" id="u_password" name="password" class="rab-input" value="password123" minlength="6" required />
+          </div>
+          <button type="submit" class="btn btn-primary">Tambah Pengguna</button>
+        </form>
+      </div>
+
+      <div class="card" style="margin-bottom:0;">
+        <h2 class="card-title">Organisasi Mahasiswa (Ormawa)</h2>
+        <div class="table-responsive" style="margin-bottom:18px;">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Singkatan</th>
+                <th>Nama Lengkap Organisasi</th>
+              </tr>
+            </thead>
+            <tbody>
+              <% ormawaList.forEach(function(o) { %>
+                <tr>
+                  <td style="font-weight:600;"><%= o.singkatan %></td>
+                  <td><%= o.nama %></td>
+                </tr>
+              <% }) %>
+            </tbody>
+          </table>
+        </div>
+
+        <form method="POST" action="/admin/ormawa">
+          <div class="ormawa-info-grid-2">
+            <div class="form-group">
+              <label for="o_singkatan">Singkatan</label>
+              <input type="text" id="o_singkatan" name="singkatan" class="rab-input" placeholder="Contoh: UKM Robotik" required />
+            </div>
+            <div class="form-group">
+              <label for="o_nama">Nama Organisasi</label>
+              <input type="text" id="o_nama" name="nama" class="rab-input" placeholder="Unit Kegiatan Mahasiswa..." required />
+            </div>
+          </div>
+          <button type="submit" class="btn btn-outline" style="color:var(--primary); border-color:var(--primary);">+ Tambah Ormawa</button>
+        </form>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div id="resetPwModal" class="modal-backdrop">
+  <div class="modal-dialog" style="max-width:420px;">
+    <div class="modal-header">
+      <h3>Reset Kata Sandi</h3>
+      <button type="button" class="modal-close" data-close-modal>&times;</button>
+    </div>
+    <form id="resetPwForm" method="POST" action="">
+      <p style="font-size:14px; color:var(--text-secondary); margin-bottom:14px;">
+        Tetapkan kata sandi baru untuk <strong id="resetPwName"></strong>, lalu sampaikan kepada pengguna.
+      </p>
+      <div class="form-group">
+        <label for="resetPwInput">Kata sandi baru (min. 6 karakter)</label>
+        <input type="text" id="resetPwInput" name="password" class="rab-input" minlength="6" required autocomplete="off" />
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:10px;">
+        <button type="button" class="btn btn-outline" data-close-modal>Batal</button>
+        <button type="submit" class="btn btn-primary">Simpan Sandi</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+  document.querySelectorAll('.btn-reset-pw').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      document.getElementById('resetPwForm').action = '/admin/pengguna/' + btn.dataset.userId + '/reset-password';
+      document.getElementById('resetPwName').textContent = btn.dataset.userName;
+      document.getElementById('resetPwInput').value = '';
+      document.getElementById('resetPwModal').classList.add('open');
+      document.getElementById('resetPwInput').focus();
+    });
+  });
+</script>
+
+<%- include('../partials/scripts') %>

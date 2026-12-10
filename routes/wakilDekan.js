@@ -7,9 +7,11 @@ const {
   getProposalDetailForWakilDekan,
   saveValidationDraft,
   finalizeValidation,
+  getLaporanSerapan,
   listAuditLogs,
 } = require('../lib/store');
-const { AUDIT_SCOPE, mountLaporanRoutes, mountAuditRoute } = require('./shared/reportAudit');
+const { mountNotificationRoutes } = require('./shared/notifications');
+const { buildLaporanPdf, buildLaporanExcel } = require('../lib/exportReport');
 const format = require('../lib/format');
 
 const router = express.Router();
@@ -18,7 +20,6 @@ router.use(requireAuth, requireRole('wakil_dekan'));
 
 router.use((req, res, next) => {
   res.locals.fmt = format;
-  res.locals.basePath = '/wakil-dekan';
   next();
 });
 
@@ -28,7 +29,7 @@ router.get('/dashboard', async (req, res, next) => {
       getWakilDekanStats(),
       listVerifiedProposals({ status: 'menunggu_validasi', sort: 'terbaru', page: 1, pageSize: 4 }),
       listVerifiedProposals({ status: 'draft_keputusan', sort: 'terbaru', page: 1, pageSize: 2 }),
-      listAuditLogs({ limit: 5, page: 1, tahapIn: AUDIT_SCOPE.wakil_dekan }),
+      listAuditLogs({ limit: 5, page: 1 }),
     ]);
 
     const needValidation = [...pendingList.rows, ...draftList.rows].slice(0, 5);
@@ -149,8 +150,84 @@ router.post('/proposals/:id/finalkan', async (req, res) => {
   }
 });
 
-// Laporan serapan (FR-15/16) & audit log (FR-19) memakai route bersama; notifikasi lewat /notifications (routes/auth.js).
-mountLaporanRoutes(router, { basePath: '/wakil-dekan', viewPath: 'wakil-dekan/laporan' });
-mountAuditRoute(router, { basePath: '/wakil-dekan', viewPath: 'wakil-dekan/audit', role: 'wakil_dekan' });
+router.get('/laporan', async (req, res, next) => {
+  try {
+    const periode = req.query.periode || 'Semester Ganjil 2026';
+    const laporan = await getLaporanSerapan({ periode });
+
+    res.render('wakil-dekan/laporan', {
+      pageTitle: 'Laporan Serapan',
+      activeNav: 'laporan',
+      laporan,
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.get('/laporan/export/pdf', async (req, res, next) => {
+  try {
+    const periode = req.query.periode || 'Semester Ganjil 2026';
+    const laporan = await getLaporanSerapan({ periode });
+    const pdfBuf = buildLaporanPdf(laporan);
+
+    const safePeriode = periode.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="laporan-serapan-${safePeriode}.pdf"`);
+    res.send(pdfBuf);
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.get('/laporan/export/excel', async (req, res, next) => {
+  try {
+    const periode = req.query.periode || 'Semester Ganjil 2026';
+    const laporan = await getLaporanSerapan({ periode });
+    const xlsxBuf = buildLaporanExcel(laporan);
+
+    const safePeriode = periode.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+    res.setHeader(
+      'Content-Type',
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    );
+    res.setHeader('Content-Disposition', `attachment; filename="laporan-serapan-${safePeriode}.xlsx"`);
+    res.send(xlsxBuf);
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.get('/audit-log', async (req, res, next) => {
+  try {
+    const {
+      search = '',
+      role = 'all',
+      tahap = 'all',
+      periode = 'all',
+      page = 1,
+    } = req.query;
+
+    const result = await listAuditLogs({
+      search,
+      role,
+      tahap,
+      periode,
+      limit: 8,
+      page,
+    });
+
+    res.render('wakil-dekan/audit', {
+      pageTitle: 'Audit Log',
+      activeNav: 'audit',
+      result,
+      filters: { search, role, tahap, periode },
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+mountNotificationRoutes(router);
 
 module.exports = router;

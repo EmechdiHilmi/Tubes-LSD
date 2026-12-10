@@ -3,6 +3,7 @@ const fs = require('fs');
 const path = require('path');
 const multer = require('multer');
 const { requireAuth, requireRole } = require('../lib/authMiddleware');
+const { mountNotificationRoutes } = require('./shared/notifications');
 const { UPLOAD_PROPOSAL_DIR, UPLOAD_NOTA_DIR } = require('../lib/db');
 const {
   getOrmawaList,
@@ -63,6 +64,45 @@ const uploadNotaFiles = multer({
 });
 
 router.use(requireAuth, requireRole('ormawa'));
+
+const wantsJson = (req) => Boolean(req.headers.accept?.includes('application/json') || req.is('application/json'));
+
+function removeUploadedFiles(files) {
+  for (const f of files || []) {
+    if (f && f.path) fs.unlink(f.path, () => {});
+  }
+}
+
+// Render form proposal. Organisasi SELALU milik akun yang login (dropdown dikunci).
+async function renderProposalForm(req, res, { statusCode = 200, mode, proposal, rabItems, errorMessage = null }) {
+  const ormawaList = await getOrmawaList();
+  const myOrmawa = ormawaList.find((o) => Number(o.id) === Number(req.session.user.ormawa_id)) || null;
+  const isEdit = mode === 'edit';
+  const items = rabItems && rabItems.length > 0 ? rabItems : [{ komponen: '', biaya_diajukan: '', keterangan: '' }];
+  return res.status(statusCode).render('ormawa/buat-proposal', {
+    pageTitle: isEdit
+      ? (proposal.status === 'revisi_staff' ? 'Revisi Proposal Anggaran' : 'Lanjutkan Draft Proposal')
+      : 'Buat Proposal Anggaran',
+    activeNav: isEdit ? 'proposals' : 'buat',
+    mode,
+    myOrmawa,
+    proposal,
+    rabItems: items,
+    errorMessage,
+  });
+}
+
+function proposalFromBody(body, base = {}) {
+  return {
+    ...base,
+    nama_kegiatan: body.nama_kegiatan || '',
+    kode: body.kode || '',
+    deskripsi: body.deskripsi || '',
+    tanggal_pelaksanaan: body.tanggal_pelaksanaan || '',
+    periode: body.periode || base.periode || 'Semester Ganjil 2026',
+  };
+}
+
 
 router.use((req, res, next) => {
   res.locals.fmt = format;
@@ -130,101 +170,96 @@ router.get('/proposals', async (req, res, next) => {
 
 router.get('/proposals/buat', async (req, res, next) => {
   try {
-    const ormawaList = await getOrmawaList();
-    res.render('ormawa/buat-proposal', {
-      pageTitle: 'Buat Proposal Anggaran',
-      activeNav: 'buat',
+    await renderProposalForm(req, res, {
       mode: 'create',
-      ormawaList,
       proposal: {
         nama_kegiatan: '',
         kode: '',
         tanggal_pelaksanaan: '',
-        ormawa_id: req.session.user.ormawa_id,
         periode: 'Semester Ganjil 2026',
         deskripsi: '',
         status: 'draft_ormawa',
         dokumen_pdf: '',
         dokumen_nama_asli: '',
       },
-      rabItems: [
-        { komponen: '', biaya_diajukan: '', keterangan: '' },
-      ],
-      errorMessage: null,
+      rabItems: [],
     });
   } catch (err) {
     next(err);
   }
 });
 
-router.post('/proposals/buat', (req, res, next) => {
-  uploadProposalPdf.single('dokumen_pdf')(req, res, async (uploadErr) => {
-    try {
-      if (uploadErr) {
-        const ormawaList = await getOrmawaList();
-        return res.status(400).render('ormawa/buat-proposal', {
-          pageTitle: 'Buat Proposal Anggaran',
-          activeNav: 'buat',
-          mode: 'create',
-          ormawaList,
-          proposal: { ...req.body, status: 'draft_ormawa' },
-          rabItems: parseRabItemsFromBody(req.body),
-          errorMessage: uploadErr.message,
-        });
-      }
-
-      const submitAction = req.body.submitAction === 'submit' ? 'submit' : 'draft';
-      const rabItems = parseRabItemsFromBody(req.body);
-      const dokumen_pdf = req.file ? `/uploads/proposals/${req.file.filename}` : '';
-      const dokumen_nama_asli = req.file ? req.file.originalname : '';
-
-      const saved = await createOrUpdateProposalByOrmawa(
-        req.session.user,
-        {
-          nama_kegiatan: req.body.nama_kegiatan,
-          kode: req.body.kode,
-          deskripsi: req.body.deskripsi,
-          tanggal_pelaksanaan: req.body.tanggal_pelaksanaan,
-          periode: req.body.periode,
-          ormawa_id: req.body.ormawa_id,
-          dokumen_pdf,
-          dokumen_nama_asli,
-          rabItems,
-        },
-        { submitAction }
-      );
-
-      if (req.headers.accept?.includes('application/json') || req.is('application/json')) {
-        return res.json({ ok: true, data: saved });
-      }
-      return res.redirect(`/ormawa/proposals/${saved.id}?saved=${submitAction}`);
-    } catch (err) {
-      if (err.statusCode === 400) {
-        if (req.headers.accept?.includes('application/json') || req.is('application/json')) {
-          return res.status(400).json({ ok: false, message: err.message });
+function handleProposalSubmit(mode) {
+  return (req, res, next) => {
+    uploadProposalPdf.single('dokumen_pdf')(req, res, async (uploadErr) => {
+      const proposalId = mode === 'edit' ? req.params.id : null;
+      let existing = null;
+      try {
+        if (mode === 'edit') {
+          const detail = await getProposalDetailForOrmawa(proposalId, req.session.user.ormawa_id);
+          existing = detail ? detail.proposal : null;
         }
-        const ormawaList = await getOrmawaList();
-        return res.status(400).render('ormawa/buat-proposal', {
-          pageTitle: 'Buat Proposal Anggaran',
-          activeNav: 'buat',
-          mode: 'create',
-          ormawaList,
-          proposal: { ...req.body, status: 'draft_ormawa' },
-          rabItems: parseRabItemsFromBody(req.body),
-          errorMessage: err.message,
-        });
+        const baseForRender = existing || { status: 'draft_ormawa', dokumen_pdf: '', dokumen_nama_asli: '' };
+
+        if (uploadErr) {
+          removeUploadedFiles(req.file ? [req.file] : []);
+          if (wantsJson(req)) return res.status(400).json({ ok: false, message: uploadErr.message });
+          return await renderProposalForm(req, res, {
+            statusCode: 400,
+            mode,
+            proposal: proposalFromBody(req.body, baseForRender),
+            rabItems: parseRabItemsFromBody(req.body),
+            errorMessage: uploadErr.message,
+          });
+        }
+
+        const submitAction = req.body.submitAction === 'submit' ? 'submit' : 'draft';
+        const rabItems = parseRabItemsFromBody(req.body);
+
+        try {
+          const saved = await createOrUpdateProposalByOrmawa(
+            req.session.user,
+            {
+              nama_kegiatan: req.body.nama_kegiatan,
+              kode: req.body.kode,
+              deskripsi: req.body.deskripsi,
+              tanggal_pelaksanaan: req.body.tanggal_pelaksanaan,
+              periode: req.body.periode,
+              // ormawa_id dari form sengaja tidak dipakai: organisasi ditentukan oleh akun yang login.
+              dokumen_pdf: req.file ? `/uploads/proposals/${req.file.filename}` : '',
+              dokumen_nama_asli: req.file ? req.file.originalname : '',
+              rabItems,
+            },
+            { proposalId, submitAction }
+          );
+          if (wantsJson(req)) return res.json({ ok: true, data: saved });
+          return res.redirect(`/ormawa/proposals/${saved.id}?saved=${submitAction}`);
+        } catch (err) {
+          removeUploadedFiles(req.file ? [req.file] : []);
+          if (err.statusCode === 400 || err.statusCode === 404) {
+            if (wantsJson(req)) return res.status(err.statusCode).json({ ok: false, message: err.message });
+            return await renderProposalForm(req, res, {
+              statusCode: err.statusCode,
+              mode,
+              proposal: proposalFromBody(req.body, baseForRender),
+              rabItems,
+              errorMessage: err.message,
+            });
+          }
+          throw err;
+        }
+      } catch (err) {
+        return next(err);
       }
-      return next(err);
-    }
-  });
-});
+    });
+  };
+}
+
+router.post('/proposals/buat', handleProposalSubmit('create'));
 
 router.get('/proposals/:id/edit', async (req, res, next) => {
   try {
-    const [detail, ormawaList] = await Promise.all([
-      getProposalDetailForOrmawa(req.params.id, req.session.user.ormawa_id),
-      getOrmawaList(),
-    ]);
+    const detail = await getProposalDetailForOrmawa(req.params.id, req.session.user.ormawa_id);
     if (!detail) {
       return res.status(404).render('error', {
         title: 'Proposal Tidak Ditemukan',
@@ -236,82 +271,17 @@ router.get('/proposals/:id/edit', async (req, res, next) => {
     if (!detail.canEdit) {
       return res.redirect(`/ormawa/proposals/${detail.proposal.id}`);
     }
-
-    res.render('ormawa/buat-proposal', {
-      pageTitle: detail.proposal.status === 'revisi_staff' ? 'Revisi Proposal Anggaran' : 'Lanjutkan Draft Proposal',
-      activeNav: 'proposals',
+    await renderProposalForm(req, res, {
       mode: 'edit',
-      ormawaList,
       proposal: detail.proposal,
-      rabItems: detail.rabItems.length > 0 ? detail.rabItems : [{ komponen: '', biaya_diajukan: '', keterangan: '' }],
-      errorMessage: null,
+      rabItems: detail.rabItems,
     });
   } catch (err) {
     next(err);
   }
 });
 
-router.post('/proposals/:id/edit', (req, res, next) => {
-  uploadProposalPdf.single('dokumen_pdf')(req, res, async (uploadErr) => {
-    try {
-      if (uploadErr) {
-        const ormawaList = await getOrmawaList();
-        return res.status(400).render('ormawa/buat-proposal', {
-          pageTitle: 'Edit Proposal Anggaran',
-          activeNav: 'proposals',
-          mode: 'edit',
-          ormawaList,
-          proposal: { ...req.body, id: req.params.id },
-          rabItems: parseRabItemsFromBody(req.body),
-          errorMessage: uploadErr.message,
-        });
-      }
-
-      const submitAction = req.body.submitAction === 'submit' ? 'submit' : 'draft';
-      const rabItems = parseRabItemsFromBody(req.body);
-      const dokumen_pdf = req.file ? `/uploads/proposals/${req.file.filename}` : '';
-      const dokumen_nama_asli = req.file ? req.file.originalname : '';
-
-      const saved = await createOrUpdateProposalByOrmawa(
-        req.session.user,
-        {
-          nama_kegiatan: req.body.nama_kegiatan,
-          kode: req.body.kode,
-          deskripsi: req.body.deskripsi,
-          tanggal_pelaksanaan: req.body.tanggal_pelaksanaan,
-          periode: req.body.periode,
-          ormawa_id: req.body.ormawa_id,
-          dokumen_pdf,
-          dokumen_nama_asli,
-          rabItems,
-        },
-        { proposalId: req.params.id, submitAction }
-      );
-
-      if (req.headers.accept?.includes('application/json') || req.is('application/json')) {
-        return res.json({ ok: true, data: saved });
-      }
-      return res.redirect(`/ormawa/proposals/${saved.id}?saved=${submitAction}`);
-    } catch (err) {
-      if (err.statusCode === 400 || err.statusCode === 404) {
-        if (req.headers.accept?.includes('application/json') || req.is('application/json')) {
-          return res.status(err.statusCode).json({ ok: false, message: err.message });
-        }
-        const ormawaList = await getOrmawaList();
-        return res.status(err.statusCode).render('ormawa/buat-proposal', {
-          pageTitle: 'Edit Proposal Anggaran',
-          activeNav: 'proposals',
-          mode: 'edit',
-          ormawaList,
-          proposal: { ...req.body, id: req.params.id },
-          rabItems: parseRabItemsFromBody(req.body),
-          errorMessage: err.message,
-        });
-      }
-      return next(err);
-    }
-  });
-});
+router.post('/proposals/:id/edit', handleProposalSubmit('edit'));
 
 router.get('/proposals/:id', async (req, res, next) => {
   try {
@@ -361,51 +331,55 @@ router.get('/laporan', async (req, res, next) => {
 
 router.post('/laporan/:proposalId/nota', (req, res, next) => {
   uploadNotaFiles.array('nota_files', 10)(req, res, async (uploadErr) => {
+    const files = req.files || [];
+    const proposalId = req.params.proposalId;
+    const backWithError = (message) =>
+      res.redirect(`/ormawa/laporan?proposalId=${encodeURIComponent(proposalId)}&error=${encodeURIComponent(message)}`);
+
     try {
       if (uploadErr) {
-        return res.redirect(`/ormawa/laporan?error=${encodeURIComponent(uploadErr.message)}`);
+        removeUploadedFiles(files);
+        if (wantsJson(req)) return res.status(400).json({ ok: false, message: uploadErr.message });
+        return backWithError(uploadErr.message);
       }
 
-      const files = req.files || [];
       let notaItems = [];
-
       if (files.length > 0) {
-        const komponenList = Array.isArray(req.body.nota_komponen)
-          ? req.body.nota_komponen
-          : [req.body.nota_komponen || 'Belanja Kegiatan'];
-        const nominalList = Array.isArray(req.body.nota_nominal)
-          ? req.body.nota_nominal
-          : [req.body.nota_nominal || 0];
+        const asArray = (v) => (Array.isArray(v) ? v : v === undefined ? [] : [v]);
+        const komponenList = asArray(req.body.nota_komponen);
+        const nominalList = asArray(req.body.nota_nominal);
 
+        // Setiap baris form = satu komponen + satu nominal + satu file (urutan sama).
         notaItems = files.map((f, idx) => ({
-          komponen: String(komponenList[idx] || komponenList[0] || 'Belanja Kegiatan').trim(),
-          nominal_nota: Number(String(nominalList[idx] ?? nominalList[0] ?? '0').replace(/[^\d]/g, '')) || 0,
+          komponen: String(komponenList[idx] || '').trim(),
+          nominal_nota: nominalList[idx], // dibersihkan (hanya angka) di store
           file_pdf: `/uploads/nota/${f.filename}`,
           nama_file_asli: f.originalname,
         }));
       } else if (req.body.notaItems) {
-        // Support JSON API submissions in automated tests
+        // Dukungan pengiriman JSON (dipakai tes otomatis)
         notaItems = Array.isArray(req.body.notaItems) ? req.body.notaItems : [];
       }
 
-      const result = await uploadNotaByOrmawa(req.params.proposalId, req.session.user, notaItems);
-      if (req.headers.accept?.includes('application/json') || req.is('application/json')) {
-        return res.json({ ok: true, data: result });
+      let result;
+      try {
+        result = await uploadNotaByOrmawa(proposalId, req.session.user, notaItems);
+      } catch (err) {
+        removeUploadedFiles(files);
+        if (wantsJson(req)) return res.status(err.statusCode || 400).json({ ok: false, message: err.message });
+        if (err.statusCode === 400 || err.statusCode === 404) return backWithError(err.message);
+        throw err;
       }
-      if (req.body.redirectTo === 'detail') {
-        return res.redirect(`/ormawa/proposals/${req.params.proposalId}?uploaded=1`);
-      }
+
+      if (wantsJson(req)) return res.json({ ok: true, data: result });
+      if (req.body.redirectTo === 'detail') return res.redirect(`/ormawa/proposals/${proposalId}?uploaded=1`);
       return res.redirect('/ormawa/laporan?uploaded=1');
     } catch (err) {
-      if (req.headers.accept?.includes('application/json') || req.is('application/json')) {
-        return res.status(err.statusCode || 400).json({ ok: false, message: err.message });
-      }
-      if (err.statusCode === 400 || err.statusCode === 404) {
-        return res.redirect(`/ormawa/laporan?error=${encodeURIComponent(err.message)}`);
-      }
       return next(err);
     }
   });
 });
+
+mountNotificationRoutes(router);
 
 module.exports = router;
