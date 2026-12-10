@@ -193,7 +193,7 @@
 
     function optionsHtml() {
       const opts = approvedItems.map((it) =>
-        `<option value="${it.komponen.replace(/"/g, '&quot;')}">${it.komponen} (disetujui ${formatRupiah(it.nominal)})</option>`
+        `<option value="${it.komponen.replace(/"/g, '&quot;')}" data-nominal="${Number(it.nominal) || 0}">${it.komponen}</option>`
       );
       return '<option value="">— Pilih komponen yang disetujui —</option>' + opts.join('');
     }
@@ -205,11 +205,34 @@
         '<div class="form-group"><label>Komponen Biaya (disetujui)</label>' +
         '<select name="nota_komponen" class="filter-select nota-komponen-select" style="width:100%; height:38px;" required>' + optionsHtml() + '</select></div>' +
         '<div class="form-group"><label>Nominal Nota (Rp)</label>' +
-        '<input type="text" name="nota_nominal" class="rab-input" inputmode="numeric" data-currency placeholder="1.500.000" required /></div>' +
+        '<input type="text" name="nota_nominal" class="rab-input nota-nominal-input" inputmode="numeric" data-currency placeholder="Pilih komponen dulu" required />' +
+        '<small class="nota-approved-hint"></small></div>' +
         '<div class="form-group"><label>File Nota (PDF/JPG/PNG)</label>' +
         '<input type="file" name="nota_files" accept="application/pdf,image/jpeg,image/png,.pdf,.jpg,.jpeg,.png" required /></div>' +
         '<button type="button" class="btn btn-danger-outline btn-sm btn-remove-nota" title="Hapus baris ini">Hapus</button>';
       bindCurrencyInputs(row);
+
+      // Pilih komponen -> kolom nominal sebelahnya terisi otomatis dengan nominal yang disetujui.
+      // Nilainya tetap bisa diedit (mis. nominal di nota asli berbeda); jika sudah diedit manual,
+      // ganti komponen tidak menimpa angka yang diketik pengguna.
+      const selectEl = row.querySelector('.nota-komponen-select');
+      const nominalEl = row.querySelector('.nota-nominal-input');
+      const hintEl = row.querySelector('.nota-approved-hint');
+      nominalEl.addEventListener('input', () => { nominalEl.dataset.touched = '1'; });
+      selectEl.addEventListener('change', () => {
+        const opt = selectEl.options[selectEl.selectedIndex];
+        const approved = opt && opt.dataset.nominal ? Number(opt.dataset.nominal) : 0;
+        if (!approved) {
+          hintEl.textContent = '';
+          return;
+        }
+        hintEl.textContent = 'Disetujui: ' + formatRupiah(approved);
+        if (!nominalEl.dataset.touched || !nominalEl.value) {
+          nominalEl.value = formatThousands(String(approved));
+          delete nominalEl.dataset.touched;
+        }
+      });
+
       row.querySelector('.btn-remove-nota').addEventListener('click', () => {
         row.remove();
         refreshRemoveButtons();
