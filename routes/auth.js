@@ -1,6 +1,6 @@
 const express = require('express');
 const bcrypt = require('bcrypt');
-const { getUserByIdentifier } = require('../lib/store');
+const { getUserByIdentifier, getOrmawaList, registerOrmawaAccount, requestPasswordReset } = require('../lib/store');
 const { getHomePathForRole, requireAuth } = require('../lib/authMiddleware');
 
 const router = express.Router();
@@ -43,6 +43,13 @@ router.post('/login', async (req, res, next) => {
       });
     }
 
+    if (Number(user.is_active) === 0) {
+      return res.status(403).render('login', {
+        error: 'Akun Anda dinonaktifkan. Hubungi Admin.',
+        identifier: cleanIdentifier,
+      });
+    }
+
     const passwordValid = await bcrypt.compare(rawPassword, user.password_hash);
     if (!passwordValid) {
       return res.status(401).render('login', {
@@ -73,14 +80,81 @@ router.post('/login', async (req, res, next) => {
   }
 });
 
-router.get('/role-info', requireAuth, (req, res) => {
-  if (req.session.user.role === 'wakil_dekan') {
-    return res.redirect('/wakil-dekan/dashboard');
+/* ------------------------------ Register ------------------------------ */
+
+async function renderRegister(res, status, error, form = {}) {
+  return res.status(status).render('register', { error, form, ormawaList: await getOrmawaList() });
+}
+
+router.get('/register', async (req, res, next) => {
+  try {
+    if (req.session && req.session.user) return res.redirect(getHomePathForRole(req.session.user.role));
+    return await renderRegister(res, 200, null);
+  } catch (err) {
+    return next(err);
   }
-  return res.render('role-info', {
-    user: req.session.user,
-  });
 });
+
+router.post('/register', async (req, res, next) => {
+  try {
+    if (req.session && req.session.user) return res.redirect(getHomePathForRole(req.session.user.role));
+    const form = {
+      nama: String(req.body.nama || '').trim(),
+      identifier: String(req.body.identifier || '').trim(),
+      email: String(req.body.email || '').trim(),
+      ormawa_id: req.body.ormawa_id || '',
+    };
+    const password = String(req.body.password || '');
+    if (password.length < 6) return await renderRegister(res, 400, 'Kata sandi minimal 6 karakter.', form);
+    if (password !== String(req.body.confirm_password || '')) {
+      return await renderRegister(res, 400, 'Konfirmasi kata sandi tidak cocok.', form);
+    }
+    try {
+      await registerOrmawaAccount({
+        nama: form.nama,
+        email: form.email,
+        identifier: form.identifier,
+        ormawaId: form.ormawa_id,
+        passwordHash: await bcrypt.hash(password, 10),
+      });
+    } catch (err) {
+      if (err.statusCode === 400) return await renderRegister(res, 400, err.message, form);
+      throw err;
+    }
+    return res.render('login', {
+      error: null,
+      success: 'Pendaftaran berhasil. Silakan masuk dengan NIM/email dan kata sandi Anda.',
+      identifier: form.identifier,
+    });
+  } catch (err) {
+    return next(err);
+  }
+});
+
+/* ------------------------------ Lupa kata sandi ------------------------------ */
+
+router.get('/lupa-sandi', (req, res) => {
+  if (req.session && req.session.user) return res.redirect(getHomePathForRole(req.session.user.role));
+  return res.render('lupa-sandi', { error: null, sent: false, identifier: '' });
+});
+
+router.post('/lupa-sandi', async (req, res, next) => {
+  try {
+    const identifier = String(req.body.identifier || '').trim();
+    try {
+      await requestPasswordReset(identifier);
+    } catch (err) {
+      if (err.statusCode === 400) return res.status(400).render('lupa-sandi', { error: err.message, sent: false, identifier });
+      throw err;
+    }
+    return res.render('lupa-sandi', { error: null, sent: true, identifier });
+  } catch (err) {
+    return next(err);
+  }
+});
+
+// Halaman lama /role-info ("sedang dalam pengembangan") sudah tidak dipakai; arahkan ke dashboard role.
+router.get('/role-info', requireAuth, (req, res) => res.redirect(getHomePathForRole(req.session.user.role)));
 
 function handleLogout(req, res) {
   req.session.destroy(() => {

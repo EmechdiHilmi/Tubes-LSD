@@ -35,10 +35,11 @@
       }
     });
 
+    const notifBase = notifDropdown.getAttribute('data-notif-base') || '/wakil-dekan/notifications';
     const markAllBtn = document.getElementById('markAllReadBtn');
     if (markAllBtn) {
       markAllBtn.addEventListener('click', async () => {
-        await fetch('/wakil-dekan/notifications/read-all', { method: 'POST' });
+        await fetch(`${notifBase}/read-all`, { method: 'POST' });
         document.querySelectorAll('.notif-item.unread').forEach((el) => el.classList.remove('unread'));
         const badge = document.getElementById('notifBadge');
         if (badge) badge.style.display = 'none';
@@ -49,7 +50,7 @@
       item.addEventListener('click', async () => {
         const id = item.getAttribute('data-notif-id');
         if (id) {
-          await fetch(`/wakil-dekan/notifications/${id}/read`, { method: 'POST' });
+          await fetch(`${notifBase}/${id}/read`, { method: 'POST' });
         }
       });
     });
@@ -61,14 +62,21 @@
   const pdfTitle = document.getElementById('pdfPreviewTitle');
   const pdfDownloadLink = document.getElementById('pdfDownloadLink');
 
+  const imgFrame = document.getElementById('imgPreviewFrame');
   document.querySelectorAll('[data-pdf-url]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const url = btn.getAttribute('data-pdf-url');
-      const name = btn.getAttribute('data-pdf-name') || 'Dokumen Proposal';
+      const name = btn.getAttribute('data-pdf-name') || 'Dokumen';
       if (pdfModal && pdfFrame) {
+        const isImage = /\.(jpe?g|png|webp)$/i.test(url);
         pdfTitle.textContent = name;
-        pdfFrame.src = url;
         if (pdfDownloadLink) pdfDownloadLink.href = url;
+        if (imgFrame) {
+          imgFrame.style.display = isImage ? 'block' : 'none';
+          imgFrame.src = isImage ? url : '';
+        }
+        pdfFrame.style.display = isImage ? 'none' : 'block';
+        pdfFrame.src = isImage ? '' : url;
         pdfModal.classList.add('open');
       }
     });
@@ -81,6 +89,174 @@
       if (modal === pdfModal && pdfFrame) pdfFrame.src = '';
     });
   });
+
+
+  // ---------- Input nominal dengan pemisah ribuan (1500000 -> 1.500.000) ----------
+  function formatThousands(digits) {
+    return digits ? Number(digits).toLocaleString('id-ID') : '';
+  }
+
+  function attachCurrencyInput(input) {
+    if (!input || input.dataset.currencyBound) return;
+    input.dataset.currencyBound = '1';
+    const prefix = input.getAttribute('data-currency-prefix') || '';
+    const apply = () => {
+      const raw = input.value;
+      const caretFromEnd = raw.length - (input.selectionStart || 0);
+      const digits = raw.replace(/[^\d]/g, '').replace(/^0+(?=\d)/, '');
+      const formatted = digits ? prefix + formatThousands(digits) : '';
+      input.value = formatted;
+      const pos = Math.max(0, formatted.length - caretFromEnd);
+      try { input.setSelectionRange(pos, pos); } catch (e) { /* tipe input tidak mendukung */ }
+    };
+    input.addEventListener('input', apply);
+    if (input.value) apply();
+  }
+
+  function bindCurrencyInputs(root) {
+    (root || document).querySelectorAll('input[data-currency]').forEach(attachCurrencyInput);
+  }
+  window.bindCurrencyInputs = bindCurrencyInputs;
+  bindCurrencyInputs(document);
+
+  // ---------- Form Proposal Ormawa: tambah/hapus baris RAB, total, dokumen ----------
+  const proposalForm = document.getElementById('proposalForm');
+  if (proposalForm) {
+    const tbody = document.getElementById('rabTableBody');
+    const totalEl = document.getElementById('ormawaTotalRabDisplay');
+    const fileInput = document.getElementById('dokumen_pdf');
+    const fileLabel = document.getElementById('proposalFileLabel');
+    const submitField = document.getElementById('submitActionField');
+    const hasExistingDoc = proposalForm.getAttribute('data-has-doc') === 'true';
+
+    function recalcRab() {
+      let total = 0;
+      tbody.querySelectorAll('.rab-cost-input').forEach((inp) => { total += parseCurrency(inp.value); });
+      if (totalEl) totalEl.textContent = 'Total RAB : ' + formatRupiah(total);
+    }
+
+    function bindRow(row) {
+      bindCurrencyInputs(row);
+      const cost = row.querySelector('.rab-cost-input');
+      if (cost) cost.addEventListener('input', recalcRab);
+      const rm = row.querySelector('.btn-remove-rab');
+      if (rm) {
+        rm.addEventListener('click', () => {
+          if (tbody.querySelectorAll('.rab-row').length <= 1) {
+            row.querySelectorAll('input').forEach((i) => { i.value = ''; });
+          } else {
+            row.remove();
+          }
+          recalcRab();
+        });
+      }
+    }
+
+    tbody.querySelectorAll('.rab-row').forEach(bindRow);
+    document.getElementById('btnAddRabRow').addEventListener('click', () => {
+      const first = tbody.querySelector('.rab-row');
+      const row = first.cloneNode(true);
+      row.querySelectorAll('input').forEach((i) => { i.value = ''; delete i.dataset.currencyBound; });
+      tbody.appendChild(row);
+      bindRow(row);
+      row.querySelector('input').focus();
+    });
+
+    if (fileInput && fileLabel) {
+      fileInput.addEventListener('change', () => {
+        if (fileInput.files && fileInput.files[0]) fileLabel.textContent = fileInput.files[0].name;
+      });
+    }
+
+    proposalForm.addEventListener('submit', (e) => {
+      const isSubmit = submitField && submitField.value === 'submit';
+      if (isSubmit) {
+        const hasNewFile = fileInput && fileInput.files && fileInput.files.length > 0;
+        if (!hasNewFile && !hasExistingDoc) {
+          e.preventDefault();
+          showToast('Dokumen proposal anggaran (PDF) wajib diunggah sebelum mengajukan proposal.', true);
+          const dz = document.getElementById('proposalDropzone');
+          if (dz) { dz.classList.add('upload-dropzone-error'); dz.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+        }
+      }
+    });
+    recalcRab();
+  }
+
+  // ---------- Modal Unggah Nota (Ormawa) ----------
+  const notaModal = document.getElementById('uploadNotaModal');
+  if (notaModal) {
+    const notaForm = document.getElementById('uploadNotaForm');
+    const rowsBox = document.getElementById('notaRowsContainer');
+    const subtitle = document.getElementById('notaModalSubtitle');
+    let approvedItems = [];
+
+    function optionsHtml() {
+      const opts = approvedItems.map((it) =>
+        `<option value="${it.komponen.replace(/"/g, '&quot;')}">${it.komponen} (disetujui ${formatRupiah(it.nominal)})</option>`
+      );
+      return '<option value="">— Pilih komponen yang disetujui —</option>' + opts.join('');
+    }
+
+    function buildRow() {
+      const row = document.createElement('div');
+      row.className = 'nota-upload-row';
+      row.innerHTML =
+        '<div class="form-group"><label>Komponen Biaya (disetujui)</label>' +
+        '<select name="nota_komponen" class="filter-select nota-komponen-select" style="width:100%; height:38px;" required>' + optionsHtml() + '</select></div>' +
+        '<div class="form-group"><label>Nominal Nota (Rp)</label>' +
+        '<input type="text" name="nota_nominal" class="rab-input" inputmode="numeric" data-currency placeholder="1.500.000" required /></div>' +
+        '<div class="form-group"><label>File Nota (PDF/JPG/PNG)</label>' +
+        '<input type="file" name="nota_files" accept="application/pdf,image/jpeg,image/png,.pdf,.jpg,.jpeg,.png" required /></div>' +
+        '<button type="button" class="btn btn-danger-outline btn-sm btn-remove-nota" title="Hapus baris ini">Hapus</button>';
+      bindCurrencyInputs(row);
+      row.querySelector('.btn-remove-nota').addEventListener('click', () => {
+        row.remove();
+        refreshRemoveButtons();
+      });
+      return row;
+    }
+
+    function refreshRemoveButtons() {
+      const rows = rowsBox.querySelectorAll('.nota-upload-row');
+      rows.forEach((r) => {
+        const btn = r.querySelector('.btn-remove-nota');
+        if (btn) btn.style.visibility = rows.length > 1 ? 'visible' : 'hidden';
+      });
+    }
+
+    function openNotaModal(btn) {
+      const pid = btn.getAttribute('data-proposal-id');
+      try { approvedItems = JSON.parse(btn.getAttribute('data-approved') || '[]'); } catch (e) { approvedItems = []; }
+      notaForm.action = `/ormawa/laporan/${pid}/nota`;
+      subtitle.textContent = `${btn.getAttribute('data-proposal-title') || ''} — Anggaran disetujui ${btn.getAttribute('data-budget') || ''}`;
+      rowsBox.innerHTML = '';
+      rowsBox.appendChild(buildRow());
+      refreshRemoveButtons();
+      notaModal.classList.add('open');
+    }
+
+    document.querySelectorAll('.btn-open-nota-modal').forEach((btn) => {
+      btn.addEventListener('click', () => openNotaModal(btn));
+    });
+
+    document.getElementById('btnAddNotaRow').addEventListener('click', () => {
+      rowsBox.appendChild(buildRow());
+      refreshRemoveButtons();
+    });
+
+    notaForm.addEventListener('submit', (e) => {
+      if (approvedItems.length === 0) {
+        e.preventDefault();
+        showToast('Tidak ada komponen biaya yang disetujui untuk proposal ini.', true);
+      }
+    });
+
+    if (window.__autoOpenNotaProposalId) {
+      const target = document.querySelector(`.btn-open-nota-modal[data-proposal-id="${window.__autoOpenNotaProposalId}"]`);
+      if (target) openNotaModal(target);
+    }
+  }
 
   // Validasi RAB interactive form
   const validasiForm = document.getElementById('validasiRabForm');
@@ -148,6 +324,7 @@
         nominalInput.addEventListener('input', () => {
           const val = parseCurrency(nominalInput.value);
           nominalInput.dataset.raw = String(val);
+          nominalInput.value = val ? 'Rp. ' + val.toLocaleString('id-ID') : '';
           recalculateTotals();
         });
         nominalInput.addEventListener('blur', () => {

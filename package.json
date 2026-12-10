@@ -6,7 +6,9 @@
   "scripts": {
     "test": "node tests/run.js",
     "start": "node server.js",
-    "dev": "nodemon server.js"
+    "dev": "nodemon server.js",
+    "reseed": "node scripts/reseed.js",
+    "reseed:demo": "node scripts/reseed.js --demo"
   },
   "repository": {
     "type": "git",
@@ -26,12 +28,13 @@
     "ejs": "^7.0.2",
     "express": "^5.3.0",
     "express-session": "^1.19.0",
+    "multer": "^2.5.0",
     "mysql2": "^3.26.1"
   },
   "devDependencies": {
     "nodemon": "^3.1.14"
   },
-  "engines": { 
-    "node": ">=18" 
+  "engines": {
+    "node": ">=18"
   }
 }

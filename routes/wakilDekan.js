@@ -9,9 +9,8 @@ const {
   finalizeValidation,
   getLaporanSerapan,
   listAuditLogs,
-  markNotificationRead,
-  markAllNotificationsRead,
 } = require('../lib/store');
+const { mountNotificationRoutes } = require('./shared/notifications');
 const { buildLaporanPdf, buildLaporanExcel } = require('../lib/exportReport');
 const format = require('../lib/format');
 
@@ -229,22 +228,6 @@ router.get('/audit-log', async (req, res, next) => {
   }
 });
 
-router.post('/notifications/:id/read', async (req, res, next) => {
-  try {
-    await markNotificationRead(req.params.id, req.session.user.id, req.session.user.role);
-    res.json({ ok: true });
-  } catch (err) {
-    next(err);
-  }
-});
-
-router.post('/notifications/read-all', async (req, res, next) => {
-  try {
-    await markAllNotificationsRead(req.session.user.id, req.session.user.role);
-    res.json({ ok: true });
-  } catch (err) {
-    next(err);
-  }
-});
+mountNotificationRoutes(router);
 
 module.exports = router;

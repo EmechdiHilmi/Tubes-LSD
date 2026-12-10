@@ -1,0 +1,225 @@
+<%- include('../partials/head', { pageTitle: pageTitle }) %>
+<%
+  const isEdit = mode === 'edit';
+  const isRevision = proposal.status === 'revisi_staff';
+  const formAction = isEdit ? `/ormawa/proposals/${proposal.id}/edit` : '/ormawa/proposals/buat';
+  const meta = fmt.getStatusMeta(proposal.status || 'draft_ormawa');
+%>
+
+<div class="app-shell">
+  <%- include('../partials/sidebar', { activeNav: isEdit ? 'proposals' : 'buat' }) %>
+
+  <main class="main-content">
+    <%- include('../partials/topbar', {
+      heading: isRevision ? 'Revisi Proposal Anggaran' : isEdit ? 'Lanjutkan Draft Proposal' : 'Buat Proposal Anggaran',
+      subtitle: 'Lengkapi formulir berikut untuk mengajukan dana kegiatan',
+      topbarAction: null
+    }) %>
+
+    <div style="display:flex; justify-content:space-between; align-items:center; margin:-12px 0 20px;">
+      <% if (isEdit) { %>
+        <a href="/ormawa/proposals/<%= proposal.id %>" class="back-link" style="margin-top:0;">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+          <span>Kembali ke Detail Proposal</span>
+        </a>
+      <% } else { %>
+        <span></span>
+      <% } %>
+      <span class="chip <%= meta.chipClass %>"><%= meta.label %></span>
+    </div>
+
+    <% if (isRevision && proposal.catatan_staff) { %>
+      <div class="alert-error" style="background:#fff7ed; color:#9a3412; border-color:#fdba74;">
+        <strong>Catatan Revisi dari Staff Keuangan:</strong> <%= proposal.catatan_staff %>
+      </div>
+    <% } %>
+
+    <% if (errorMessage) { %>
+      <div class="alert-error" role="alert"><%= errorMessage %></div>
+    <% } %>
+
+    <form id="proposalForm" method="POST" action="<%= formAction %>" enctype="multipart/form-data" data-has-doc="<%= proposal.dokumen_pdf ? 'true' : 'false' %>">
+      <input type="hidden" name="submitAction" id="submitActionField" value="draft" />
+
+      <section class="card">
+        <h2 class="card-title">Informasi Kegiatan</h2>
+
+        <div class="ormawa-info-grid">
+          <div class="form-group">
+            <label for="nama_kegiatan">Nama Kegiatan</label>
+            <input
+              type="text"
+              id="nama_kegiatan"
+              name="nama_kegiatan"
+              class="rab-input"
+              style="height:44px;"
+              placeholder="Contoh: LKMM Tingkat Dasar"
+              value="<%= proposal.nama_kegiatan || '' %>"
+              required
+            />
+          </div>
+
+          <div class="form-group">
+            <label for="tanggal_pelaksanaan">Tanggal Pelaksanaan</label>
+            <input
+              type="date"
+              id="tanggal_pelaksanaan"
+              name="tanggal_pelaksanaan"
+              class="rab-input"
+              style="height:44px;"
+              value="<%= fmt.toDateInput(proposal.tanggal_pelaksanaan) %>"
+              required
+            />
+          </div>
+
+          <div class="form-group">
+            <label for="ormawa_id">Organisasi</label>
+            <input
+              type="text"
+              id="ormawa_nama"
+              class="rab-input"
+              style="height:44px;"
+              value="<%= myOrmawa ? myOrmawa.singkatan + ' — ' + myOrmawa.nama : '-' %>"
+              readonly
+              aria-readonly="true"
+              title="Organisasi mengikuti akun yang sedang login"
+            />
+            <small style="display:block; margin-top:4px; font-size:12px; color:var(--text-muted);">Terkunci sesuai akun yang login.</small>
+          </div>
+        </div>
+
+        <div class="ormawa-info-grid-2">
+          <div class="form-group">
+            <label for="kode">Kode Singkat Kegiatan (Opsional, tanpa kurung siku)</label>
+            <input
+              type="text"
+              id="kode"
+              name="kode"
+              class="rab-input"
+              style="height:44px;"
+              placeholder="Contoh: LKMM-TD (otomatis jika kosong)"
+              value="<%= fmt.cleanKode(proposal.kode) %>"
+            />
+          </div>
+          <div class="form-group">
+            <label for="periode">Periode</label>
+            <select id="periode" name="periode" class="filter-select" style="width:100%; height:44px;">
+              <option value="Semester Ganjil 2026" <%= proposal.periode === 'Semester Ganjil 2026' ? 'selected' : '' %>>Semester Ganjil 2026</option>
+              <option value="Semester Genap 2026" <%= proposal.periode === 'Semester Genap 2026' ? 'selected' : '' %>>Semester Genap 2026</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group" style="margin-bottom:0;">
+          <label for="deskripsi">Deskripsi Kegiatan</label>
+          <textarea
+            id="deskripsi"
+            name="deskripsi"
+            class="rab-input"
+            style="height:96px; padding:12px 14px; resize:vertical;"
+            placeholder="Jelaskan deskripsi singkat kegiatan, latar belakang dan tujuan..."
+          ><%= proposal.deskripsi || '' %></textarea>
+        </div>
+      </section>
+
+      <section class="ormawa-split-grid">
+        <!-- Kiri: Rencana Anggaran Biaya Dinamis (FR-02 & FR-17) -->
+        <div class="card" style="margin-bottom:0;">
+          <h2 class="card-title">Rencana Anggaran Biaya</h2>
+
+          <div class="table-responsive">
+            <table class="data-table" id="rabDynamicTable">
+              <thead>
+                <tr>
+                  <th>Komponen</th>
+                  <th>Biaya (Rp)</th>
+                  <th>Keterangan</th>
+                  <th class="text-center">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="rabTableBody">
+                <% rabItems.forEach(function(item) { %>
+                  <tr class="rab-row">
+                    <td>
+                      <input type="text" name="komponen[]" class="rab-input" placeholder="Contoh: Konsumsi" value="<%= item.komponen || '' %>" required />
+                    </td>
+                    <td style="width:170px;">
+                      <input type="text" inputmode="numeric" name="biaya[]" class="rab-input rab-cost-input" data-currency placeholder="2.500.000" value="<%= item.biaya_diajukan ? fmt.formatNumber(String(item.biaya_diajukan).replace(/\D/g, '')) : '' %>" required />
+                    </td>
+                    <td>
+                      <input type="text" name="keterangan[]" class="rab-input" placeholder="100 x Rp. 25.000" value="<%= item.keterangan || '' %>" />
+                    </td>
+                    <td class="text-center" style="width:95px;">
+                      <button type="button" class="btn btn-danger-outline btn-sm btn-remove-rab">Hapus</button>
+                    </td>
+                  </tr>
+                <% }) %>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="rab-footer-actions">
+            <button type="button" id="btnAddRabRow" class="btn btn-outline" style="color:var(--primary); border-color:var(--primary);">
+              + Tambah
+            </button>
+            <div id="ormawaTotalRabDisplay" class="total-approved" style="font-size:18px; color:var(--text-black);">
+              Total RAB : Rp. 0
+            </div>
+          </div>
+        </div>
+
+        <!-- Kanan: Dokumen Proposal Anggaran (FR-03) -->
+        <div class="card" style="margin-bottom:0; display:flex; flex-direction:column;">
+          <h2 class="card-title">Dokumen Proposal Anggaran</h2>
+
+          <% if (isEdit && proposal.dokumen_nama_asli) { %>
+            <div class="file-box" style="margin-top:0; margin-bottom:14px;">
+              <div class="file-info">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#4338ca" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                <span><%= proposal.dokumen_nama_asli %></span>
+              </div>
+              <% if (proposal.dokumen_pdf) { %>
+                <button type="button" class="btn btn-soft btn-sm" data-pdf-url="<%= proposal.dokumen_pdf %>" data-pdf-name="<%= proposal.dokumen_nama_asli %>">Lihat</button>
+              <% } %>
+            </div>
+          <% } %>
+
+          <label for="dokumen_pdf" class="upload-dropzone" id="proposalDropzone">
+            <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#4338ca" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="margin-bottom:10px;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            <span class="upload-dropzone-text" id="proposalFileLabel">
+              <%= isEdit && proposal.dokumen_nama_asli ? 'Ganti file proposal anggaran (pdf)' : 'Unggah file proposal anggaran (pdf) — wajib saat mengajukan' %>
+            </span>
+            <span style="font-size:12.5px; color:var(--text-muted); margin-top:4px;">Format PDF, maksimal 10 MB</span>
+            <input type="file" id="dokumen_pdf" name="dokumen_pdf" accept="application/pdf,.pdf" style="display:none;" />
+          </label>
+        </div>
+      </section>
+
+      <div class="validation-actions-bar" style="justify-content:flex-end; margin-top:24px;">
+        <div class="action-buttons-right">
+          <button type="submit" onclick="document.getElementById('submitActionField').value='draft'" class="btn btn-outline btn-lg" style="color:var(--primary); border-color:var(--primary);">
+            Simpan Draft
+          </button>
+          <button type="submit" onclick="document.getElementById('submitActionField').value='submit'" class="btn btn-primary btn-lg">
+            <%= isRevision ? 'Ajukan Ulang Proposal' : 'Ajukan Proposal' %>
+          </button>
+        </div>
+      </div>
+    </form>
+  </main>
+</div>
+
+<div id="pdfPreviewModal" class="modal-backdrop">
+  <div class="modal-dialog modal-pdf">
+    <div class="modal-header">
+      <h3 id="pdfPreviewTitle">Dokumen Proposal</h3>
+      <div style="display:flex; align-items:center; gap:12px;">
+        <a id="pdfDownloadLink" href="#" target="_blank" class="btn btn-soft btn-sm">Buka Tab Baru</a>
+        <button type="button" class="modal-close" data-close-modal>&times;</button>
+      </div>
+    </div>
+    <iframe id="pdfPreviewFrame" class="pdf-frame" src="" title="Pratinjau Dokumen PDF"></iframe>
+  </div>
+</div>
+
+<%- include('../partials/scripts') %>

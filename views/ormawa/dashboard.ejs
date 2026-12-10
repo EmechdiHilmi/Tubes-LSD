@@ -1,0 +1,65 @@
+<%- include('../partials/head', { pageTitle: 'Dashboard' }) %>
+
+<div class="app-shell">
+  <%- include('../partials/sidebar', { activeNav: 'dashboard' }) %>
+
+  <main class="main-content">
+    <%- include('../partials/topbar', {
+      heading: 'Dashboard',
+      subtitle: 'Selamat datang, ' + (currentUser ? currentUser.nama : 'Pengurus Ormawa'),
+      topbarAction: { href: '/ormawa/proposals/buat', label: '+ Proposal Baru', btnClass: 'btn-primary' }
+    }) %>
+
+    <section class="stats-grid-4">
+      <a href="/ormawa/proposals?status=draft_ormawa" class="stat-card">
+        <div class="stat-card-label">Draft</div>
+        <div class="stat-card-value"><%= stats.draft %></div>
+      </a>
+      <a href="/ormawa/proposals?status=proses" class="stat-card">
+        <div class="stat-card-label">Menunggu Verifikasi</div>
+        <div class="stat-card-value"><%= stats.menungguVerifikasi %></div>
+      </a>
+      <a href="/ormawa/proposals?status=disetujui_all" class="stat-card">
+        <div class="stat-card-label">Disetujui</div>
+        <div class="stat-card-value"><%= stats.disetujui %></div>
+      </a>
+      <a href="/ormawa/proposals?status=ditolak_all" class="stat-card">
+        <div class="stat-card-label">Ditolak</div>
+        <div class="stat-card-value"><%= stats.ditolak %></div>
+      </a>
+    </section>
+
+    <section class="card">
+      <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:18px;">
+        <h2 class="card-title" style="margin-bottom:0;">Aktivitas Terbaru</h2>
+        <a href="/ormawa/proposals" class="link-btn">Lihat Proposal Saya</a>
+      </div>
+
+      <div class="activity-list">
+        <% if (!recentActivities || recentActivities.length === 0) { %>
+          <p style="color:#8c91aa; font-size:14px;">Belum ada aktivitas tercatat untuk organisasi Anda.</p>
+        <% } else { recentActivities.forEach(function(act) { %>
+          <div class="activity-item">
+            <span class="activity-dot"></span>
+            <div style="flex:1;">
+              <div class="activity-text">
+                <strong><%= act.pengguna_label %></strong> — <%= act.aktivitas %>
+              </div>
+              <% if (act.catatan) { %>
+                <div style="font-size:13px; color:#555a7a; margin-top:2px;"><%= act.catatan %></div>
+              <% } %>
+              <div class="activity-time">
+                <%= fmt.formatDateTime(act.created_at) %> &middot; Tahap: <%= act.tahap %>
+                <% if (act.proposal_id) { %>
+                  &middot; <a href="/ormawa/proposals/<%= act.proposal_id %>" class="link-btn" style="font-size:12.5px;">Lihat Detail</a>
+                <% } %>
+              </div>
+            </div>
+          </div>
+        <% }) } %>
+      </div>
+    </section>
+  </main>
+</div>
+
+<%- include('../partials/scripts') %>

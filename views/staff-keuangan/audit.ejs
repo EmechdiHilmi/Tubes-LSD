@@ -1,0 +1,21 @@
+<%- include('../partials/head', { pageTitle: 'Audit Log' }) %>
+
+<div class="app-shell">
+  <%- include('../partials/sidebar', { activeNav: 'audit' }) %>
+
+  <main class="main-content">
+    <%- include('../partials/topbar', {
+      heading: 'Audit Log',
+      subtitle: 'Jejak audit setiap tahap beserta waktu kejadian'
+    }) %>
+
+    <%- include('../partials/audit-content', {
+      basePath: '/staff-keuangan',
+      result: result,
+      filters: filters,
+      tahapOptions: tahapOptions
+    }) %>
+  </main>
+</div>
+
+<%- include('../partials/scripts') %>

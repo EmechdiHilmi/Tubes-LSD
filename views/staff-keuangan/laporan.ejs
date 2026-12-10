@@ -1,0 +1,21 @@
+<%- include('../partials/head', { pageTitle: 'Laporan Serapan Anggaran' }) %>
+
+<div class="app-shell">
+  <%- include('../partials/sidebar', { activeNav: 'laporan' }) %>
+
+  <main class="main-content">
+    <%- include('../partials/topbar', {
+      heading: 'Laporan Serapan Anggaran',
+      subtitle: 'Rekap otomatis anggaran yang disetujui Wakil Dekan dan nota belanja terverifikasi'
+    }) %>
+
+    <%- include('../partials/laporan-content', {
+      basePath: '/staff-keuangan',
+      detailUrlPrefix: '/staff-keuangan/proposals',
+      detailActionSuffix: 'verifikasi',
+      laporan: laporan
+    }) %>
+  </main>
+</div>
+
+<%- include('../partials/scripts') %>

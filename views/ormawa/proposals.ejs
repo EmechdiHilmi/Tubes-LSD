@@ -1,0 +1,108 @@
+<%- include('../partials/head', { pageTitle: 'Proposal Saya' }) %>
+
+<div class="app-shell">
+  <%- include('../partials/sidebar', { activeNav: 'proposals' }) %>
+
+  <main class="main-content">
+    <%- include('../partials/topbar', {
+      heading: 'Proposal Saya',
+      subtitle: 'Kelola dan pantau seluruh pengajuan dana organisasi',
+      topbarAction: { href: '/ormawa/proposals/buat', label: '+ Proposal Baru', btnClass: 'btn-primary' }
+    }) %>
+
+    <section class="card">
+      <form method="GET" action="/ormawa/proposals" class="filter-bar">
+        <div class="search-box">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input
+            type="search"
+            name="search"
+            value="<%= filters.search %>"
+            placeholder="Cari Nama Kegiatan..."
+          />
+        </div>
+
+        <select name="status" class="filter-select" onchange="this.form.submit()">
+          <option value="all" <%= filters.status === 'all' ? 'selected' : '' %>>Semua Status</option>
+          <option value="draft_ormawa" <%= filters.status === 'draft_ormawa' ? 'selected' : '' %>>Draft</option>
+          <option value="menunggu_verifikasi" <%= filters.status === 'menunggu_verifikasi' ? 'selected' : '' %>>Menunggu verifikasi</option>
+          <option value="revisi_staff" <%= filters.status === 'revisi_staff' ? 'selected' : '' %>>Perlu Revisi</option>
+          <option value="menunggu_validasi" <%= filters.status === 'menunggu_validasi' ? 'selected' : '' %>>Menunggu validasi</option>
+          <option value="disetujui_all" <%= filters.status === 'disetujui_all' ? 'selected' : '' %>>Disetujui</option>
+          <option value="ditolak_all" <%= filters.status === 'ditolak_all' ? 'selected' : '' %>>Ditolak</option>
+        </select>
+
+        <button type="submit" class="btn btn-soft">Cari</button>
+      </form>
+
+      <div class="table-responsive">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Nama Kegiatan</th>
+              <th>Tanggal Pengajuan</th>
+              <th>Total RAB (Rp)</th>
+              <th class="text-center">Status</th>
+              <th class="text-center">Aksi</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% if (result.rows.length === 0) { %>
+              <tr>
+                <td colspan="5" class="text-center" style="color:#8c91aa; padding:32px;">
+                  Belum ada proposal yang sesuai. Klik <strong>+ Proposal Baru</strong> untuk membuat pengajuan.
+                </td>
+              </tr>
+            <% } else { result.rows.forEach(function(p) {
+                 const meta = fmt.getStatusMeta(p.status);
+                 const isEditable = p.status === 'draft_ormawa' || p.status === 'revisi_staff';
+            %>
+              <tr>
+                <td>
+                  <div style="font-weight:600;"><%= p.kode %></div>
+                  <div style="font-size:12.5px; color:#555a7a;"><%= p.nama_kegiatan %></div>
+                </td>
+                <td><%= fmt.formatDateLong(p.tanggal_pengajuan) %></td>
+                <td><%= fmt.formatRupiah(p.total_diajukan) %></td>
+                <td class="text-center"><span class="chip <%= meta.chipClass %>"><%= meta.label %></span></td>
+                <td class="text-center">
+                  <div style="display:inline-flex; gap:6px; justify-content:center;">
+                    <% if (isEditable) { %>
+                      <a href="/ormawa/proposals/<%= p.id %>/edit" class="btn btn-primary btn-sm">
+                        <%= p.status === 'revisi_staff' ? 'Revisi' : 'Lanjutkan' %>
+                      </a>
+                    <% } %>
+                    <a href="/ormawa/proposals/<%= p.id %>" class="btn btn-outline btn-sm">Detail</a>
+                  </div>
+                </td>
+              </tr>
+            <% }) } %>
+          </tbody>
+        </table>
+      </div>
+
+      <%
+        const startIdx = result.total === 0 ? 0 : (result.page - 1) * result.pageSize + 1;
+        const endIdx = Math.min(result.page * result.pageSize, result.total);
+        function pageLink(pg) {
+          const params = new URLSearchParams({
+            search: filters.search || '',
+            status: filters.status || 'all',
+            page: String(pg),
+          });
+          return '/ormawa/proposals?' + params.toString();
+        }
+      %>
+      <div class="pagination-bar">
+        <span>Menampilkan <%= startIdx %>–<%= endIdx %> dari <%= result.total %> proposal</span>
+        <div class="pagination-pages">
+          <% for (let pg = 1; pg <= result.totalPages; pg++) { %>
+            <a href="<%= pageLink(pg) %>" class="page-btn <%= pg === result.page ? 'active' : '' %>"><%= pg %></a>
+          <% } %>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<%- include('../partials/scripts') %>

@@ -11,6 +11,9 @@
       <h1>Masuk</h1>
       <p class="login-desc">Gunakan akun yang terdaftar untuk melanjutkan.</p>
 
+      <% if (typeof success !== 'undefined' && success) { %>
+        <div class="alert-success" role="status"><%= success %></div>
+      <% } %>
       <% if (error) { %>
         <div class="alert-error" role="alert"><%= error %></div>
       <% } %>
@@ -52,37 +55,20 @@
             <input type="checkbox" name="remember" value="1" />
             <span>Ingat saya</span>
           </label>
-          <button type="button" class="link-btn" onclick="document.getElementById('helpLoginModal').classList.add('open')">
-            Lupa kata sandi?
-          </button>
+          <a href="/lupa-sandi" class="link-btn">Lupa kata sandi?</a>
         </div>
 
         <button type="submit" class="btn-primary-full">Masuk</button>
       </form>
 
       <p class="login-footer-note">
-        Berlaku untuk Pengurus Ormawa, Staff Keuangan, dan Wakil Dekan.
+        Berlaku untuk Pengurus Ormawa, Staff Keuangan, Wakil Dekan, dan Admin.
+      </p>
+      <p class="login-footer-note" style="margin-top:8px;">
+        Pengurus Ormawa belum punya akun? <a href="/register" class="link-btn">Daftar</a>
       </p>
     </div>
   </section>
-</div>
-
-<div id="helpLoginModal" class="modal-backdrop">
-  <div class="modal-dialog">
-    <div class="modal-header">
-      <h3>Bantuan Masuk Akun</h3>
-      <button type="button" class="modal-close" data-close-modal>&times;</button>
-    </div>
-    <p style="font-size:14px; color:#555a7a; margin-bottom:14px;">
-      Silakan hubungi admin fakultas untuk reset kata sandi, atau gunakan akun uji berikut pada lingkungan pengembangan:
-    </p>
-    <div style="background:#f8f9fc; border:1px solid #e1e3f0; border-radius:8px; padding:14px; font-size:13.5px; line-height:1.7;">
-      <div><strong>Wakil Dekan:</strong> <code>wakildekan@kampus.ac.id</code> (NIP: <code>197804152005011001</code>)</div>
-      <div><strong>Staff Keuangan:</strong> <code>keuangan@kampus.ac.id</code> (NIP: <code>198906202014022003</code>)</div>
-      <div><strong>Pengurus Ormawa:</strong> <code>bemfti@ormawa.ac.id</code> (NIM: <code>2111521001</code>)</div>
-      <div style="margin-top:6px;"><strong>Kata Sandi Default:</strong> <code>password123</code></div>
-    </div>
-  </div>
 </div>
 
 <%- include('partials/scripts') %>

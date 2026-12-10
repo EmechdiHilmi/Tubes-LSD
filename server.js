@@ -7,6 +7,10 @@ const { initDatabase, getMode } = require('./lib/db');
 const { attachUserContext } = require('./lib/authMiddleware');
 const authRoutes = require('./routes/auth');
 const wakilDekanRoutes = require('./routes/wakilDekan');
+const ormawaRoutes = require('./routes/ormawa');
+const staffKeuanganRoutes = require('./routes/staffKeuangan');
+const adminRoutes = require('./routes/admin');
+const { runNotaDeadlineReminders } = require('./lib/store');
 
 async function createApp() {
   await initDatabase();
@@ -35,6 +39,9 @@ async function createApp() {
 
   app.use('/', authRoutes);
   app.use('/wakil-dekan', wakilDekanRoutes);
+  app.use('/ormawa', ormawaRoutes);
+  app.use('/staff-keuangan', staffKeuanganRoutes);
+  app.use('/admin', adminRoutes);
 
   app.use((req, res) => {
     res.status(404).render('error', {
@@ -65,6 +72,14 @@ if (require.main === module) {
       app.listen(port, () => {
         console.log(`DanaOrmawa berjalan di http://localhost:${port} (mode: ${getMode()})`);
       });
+
+      // Pengingat nota otomatis (FR-21): cek saat start lalu tiap 6 jam, jika diaktifkan di pengaturan.
+      const runAutoReminder = () =>
+        runNotaDeadlineReminders({ actorLabel: 'Sistem (otomatis)' }).catch((e) =>
+          console.error('[Pengingat] Gagal:', e.message)
+        );
+      runAutoReminder();
+      setInterval(runAutoReminder, 6 * 60 * 60 * 1000).unref();
     })
     .catch((err) => {
       console.error('Gagal menjalankan server:', err);

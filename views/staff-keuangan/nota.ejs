@@ -1,0 +1,171 @@
+<%- include('../partials/head', { pageTitle: 'Nota Belanja' }) %>
+
+<div class="app-shell">
+  <%- include('../partials/sidebar', { activeNav: 'nota' }) %>
+
+  <main class="main-content">
+    <%- include('../partials/topbar', {
+      heading: 'Nota Belanja',
+      subtitle: 'Nota belanja yang diunggah Pengurus Ormawa'
+    }) %>
+
+    <% if (flashMessage) { %>
+      <div class="alert-success"><%= flashMessage %></div>
+    <% } %>
+    <% if (errorMessage) { %>
+      <div class="alert-error"><%= errorMessage %></div>
+    <% } %>
+
+    <section class="card">
+      <form method="POST" action="/staff-keuangan/settings">
+        <div style="font-weight:600; font-size:15px; margin-bottom:12px;">Konfigurasi Batas Waktu Unggah Nota</div>
+        <div style="display:flex; gap:16px; align-items:flex-end; flex-wrap:wrap;">
+          <div class="form-group" style="margin-bottom:0; min-width:220px;">
+            <label for="nota_deadline_days" style="font-size:13.5px;">Batas Waktu (hari setelah kegiatan)</label>
+            <input type="number" id="nota_deadline_days" name="nota_deadline_days" class="rab-input" min="1" max="90" value="<%= settings.nota_deadline_days %>" required />
+          </div>
+          <label class="checkbox-label" style="height:38px;">
+            <input type="checkbox" name="auto_reminder_enabled" value="1" <%= settings.auto_reminder_enabled === 'true' ? 'checked' : '' %> />
+            <span>Aktifkan pengingat otomatis</span>
+          </label>
+          <button type="submit" class="btn btn-outline">Simpan Konfigurasi</button>
+        </div>
+        <div style="font-size:12.5px; color:var(--text-muted); margin-top:10px;">
+          Pengingat dikirim hanya ke ormawa pemilik proposal yang notanya belum lengkap.
+        </div>
+      </form>
+    </section>
+
+    <section class="stats-grid-4">
+      <a href="/staff-keuangan/nota" class="stat-card">
+        <div class="stat-card-label">Total Nota</div>
+        <div class="stat-card-value"><%= stats.total %></div>
+      </a>
+      <a href="/staff-keuangan/nota?status=menunggu" class="stat-card">
+        <div class="stat-card-label">Menunggu Verifikasi</div>
+        <div class="stat-card-value"><%= stats.menunggu %></div>
+      </a>
+      <a href="/staff-keuangan/nota?status=terverifikasi" class="stat-card">
+        <div class="stat-card-label">Terverifikasi</div>
+        <div class="stat-card-value"><%= stats.terverifikasi %></div>
+      </a>
+      <a href="/staff-keuangan/nota?status=revisi" class="stat-card">
+        <div class="stat-card-label">Perlu Revisi</div>
+        <div class="stat-card-value"><%= stats.perluRevisi %></div>
+      </a>
+    </section>
+
+    <section class="card">
+      <form method="GET" action="/staff-keuangan/nota" class="filter-bar">
+        <div class="search-box">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input
+            type="search"
+            name="search"
+            value="<%= filters.search %>"
+            placeholder="Cari nama kegiatan atau organisasi..."
+          />
+        </div>
+
+        <select name="status" class="filter-select" onchange="this.form.submit()">
+          <option value="all" <%= filters.status === 'all' ? 'selected' : '' %>>Semua Status</option>
+          <option value="menunggu" <%= filters.status === 'menunggu' ? 'selected' : '' %>>Menunggu verifikasi</option>
+          <option value="terverifikasi" <%= filters.status === 'terverifikasi' ? 'selected' : '' %>>Terverifikasi</option>
+          <option value="revisi" <%= filters.status === 'revisi' ? 'selected' : '' %>>Perlu Revisi</option>
+          <option value="ditolak" <%= filters.status === 'ditolak' ? 'selected' : '' %>>Ditolak</option>
+        </select>
+
+        <select name="ormawaId" class="filter-select" onchange="this.form.submit()">
+          <option value="all" <%= filters.ormawaId === 'all' ? 'selected' : '' %>>Semua Organisasi</option>
+          <% ormawaList.forEach(function(o) { %>
+            <option value="<%= o.id %>" <%= String(filters.ormawaId) === String(o.id) ? 'selected' : '' %>>
+              <%= o.singkatan %>
+            </option>
+          <% }) %>
+        </select>
+
+        <select name="periode" class="filter-select" onchange="this.form.submit()">
+          <option value="all" <%= filters.periode === 'all' ? 'selected' : '' %>>Semua Periode</option>
+          <option value="Semester Ganjil 2026" <%= filters.periode === 'Semester Ganjil 2026' ? 'selected' : '' %>>Semester Ganjil 2026</option>
+          <option value="Semester Genap 2026" <%= filters.periode === 'Semester Genap 2026' ? 'selected' : '' %>>Semester Genap 2026</option>
+        </select>
+
+        <select name="sort" class="filter-select" onchange="this.form.submit()">
+          <option value="terbaru" <%= filters.sort === 'terbaru' ? 'selected' : '' %>>Urutkan: Terbaru</option>
+          <option value="terlama" <%= filters.sort === 'terlama' ? 'selected' : '' %>>Urutkan: Terlama</option>
+        </select>
+
+        <button type="submit" class="btn btn-soft">Terapkan</button>
+      </form>
+
+      <div class="table-responsive">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Nama Kegiatan</th>
+              <th>Organisasi</th>
+              <th>Tanggal Unggah</th>
+              <th>Total Nota (Rp)</th>
+              <th class="text-center">Status</th>
+              <th class="text-center">Aksi</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% if (result.rows.length === 0) { %>
+              <tr>
+                <td colspan="6" class="text-center" style="color:#8c91aa; padding:28px;">
+                  Belum ada nota belanja yang sesuai dengan filter.
+                </td>
+              </tr>
+            <% } else { result.rows.forEach(function(n) {
+                 const meta = fmt.getNotaStatusMeta(n.status);
+                 const pending = n.status === 'menunggu';
+            %>
+              <tr>
+                <td>
+                  <div style="font-weight:600;"><%= n.kode %></div>
+                  <div style="font-size:12.5px; color:#555a7a;"><%= n.nama_kegiatan %> (<%= n.jumlah_file %> file)</div>
+                </td>
+                <td><%= n.ormawa_singkatan %></td>
+                <td><%= fmt.formatDateLong(n.tanggal_unggah) %></td>
+                <td><%= fmt.formatRupiah(n.total_nota) %></td>
+                <td class="text-center"><span class="chip <%= meta.chipClass %>"><%= meta.label %></span></td>
+                <td class="text-center">
+                  <a href="/staff-keuangan/nota/<%= n.proposal_id %>/verifikasi" class="btn <%= pending ? 'btn-primary' : 'btn-outline' %> btn-sm">
+                    <%= pending ? 'Verifikasi' : 'Detail' %>
+                  </a>
+                </td>
+              </tr>
+            <% }) } %>
+          </tbody>
+        </table>
+      </div>
+
+      <%
+        const startIdx = result.total === 0 ? 0 : (result.page - 1) * result.pageSize + 1;
+        const endIdx = Math.min(result.page * result.pageSize, result.total);
+        function notaPageLink(pg) {
+          const params = new URLSearchParams({
+            search: filters.search || '',
+            status: filters.status || 'all',
+            ormawaId: filters.ormawaId || 'all',
+            periode: filters.periode || 'all',
+            sort: filters.sort || 'terbaru',
+            page: String(pg),
+          });
+          return '/staff-keuangan/nota?' + params.toString();
+        }
+      %>
+      <div class="pagination-bar">
+        <span>Menampilkan <%= startIdx %>–<%= endIdx %> dari <%= result.total %> nota</span>
+        <div class="pagination-pages">
+          <% for (let pg = 1; pg <= result.totalPages; pg++) { %>
+            <a href="<%= notaPageLink(pg) %>" class="page-btn <%= pg === result.page ? 'active' : '' %>"><%= pg %></a>
+          <% } %>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<%- include('../partials/scripts') %>

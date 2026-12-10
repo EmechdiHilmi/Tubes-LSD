@@ -1,0 +1,94 @@
+<%- include('../partials/head', { pageTitle: 'Dashboard' }) %>
+
+<div class="app-shell">
+  <%- include('../partials/sidebar', { activeNav: 'dashboard' }) %>
+
+  <main class="main-content">
+    <%- include('../partials/topbar', { heading: 'Dashboard', subtitle: 'Selamat datang, Staff Keuangan' }) %>
+
+    <section class="stats-grid-4">
+      <a href="/staff-keuangan/proposals?status=menunggu_verifikasi" class="stat-card">
+        <div class="stat-card-label">Menunggu Verifikasi</div>
+        <div class="stat-card-value"><%= stats.menungguVerifikasi %></div>
+      </a>
+      <a href="/staff-keuangan/nota?status=menunggu" class="stat-card">
+        <div class="stat-card-label">Nota Perlu Verifikasi</div>
+        <div class="stat-card-value"><%= stats.notaPerluVerifikasi %></div>
+      </a>
+      <a href="/staff-keuangan/proposals?status=terverifikasi" class="stat-card">
+        <div class="stat-card-label">Terverifikasi</div>
+        <div class="stat-card-value"><%= stats.terverifikasi %></div>
+      </a>
+      <a href="/staff-keuangan/proposals?status=ditolak" class="stat-card">
+        <div class="stat-card-label">Ditolak</div>
+        <div class="stat-card-value"><%= stats.ditolak %></div>
+      </a>
+    </section>
+
+    <section class="dashboard-grid">
+      <div class="card">
+        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:18px;">
+          <h2 class="card-title" style="margin-bottom:0;">Perlu Diverifikasi</h2>
+          <a href="/staff-keuangan/proposals" class="link-btn">Lihat Semua</a>
+        </div>
+        <div class="table-responsive">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Nama Kegiatan</th>
+                <th>Organisasi</th>
+                <th>Total (Rp)</th>
+                <th class="text-center">Aksi</th>
+              </tr>
+            </thead>
+            <tbody>
+              <% if (needVerification.length === 0) { %>
+                <tr>
+                  <td colspan="4" class="text-center" style="color:#8c91aa; padding:28px;">
+                    Tidak ada proposal atau nota yang menunggu verifikasi saat ini.
+                  </td>
+                </tr>
+              <% } else { needVerification.forEach(function(item) { const isNota = item.type === 'nota'; %>
+                <tr>
+                  <td>
+                    <div style="font-weight:600;"><%= item.kode %></div>
+                    <div style="font-size:12.5px; color:#555a7a;"><%= item.nama_kegiatan %></div>
+                  </td>
+                  <td><%= item.ormawa_singkatan %></td>
+                  <td><%= fmt.formatRupiah(item.nominal) %></td>
+                  <td class="text-center">
+                    <a href="/staff-keuangan/<%= isNota ? 'nota' : 'proposals' %>/<%= item.id %>/verifikasi" class="btn btn-primary btn-sm">
+                      <%= isNota ? 'Verifikasi Nota' : 'Verifikasi' %>
+                    </a>
+                  </td>
+                </tr>
+              <% }) } %>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:18px;">
+          <h2 class="card-title" style="margin-bottom:0;">Aktivitas Terbaru</h2>
+          <a href="/staff-keuangan/audit-log" class="link-btn">Audit Log</a>
+        </div>
+        <div class="activity-list">
+          <% if (recentActivities.length === 0) { %>
+            <p style="color:#8c91aa; font-size:14px;">Belum ada aktivitas tercatat.</p>
+          <% } else { recentActivities.forEach(function(act) { %>
+            <div class="activity-item">
+              <span class="activity-dot"></span>
+              <div>
+                <div class="activity-text"><%= act.aktivitas %></div>
+                <div class="activity-time"><%= fmt.formatDateTime(act.created_at) %></div>
+              </div>
+            </div>
+          <% }) } %>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<%- include('../partials/scripts') %>

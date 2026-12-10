@@ -1,0 +1,229 @@
+<%- include('../partials/head', { pageTitle: 'Detail Proposal' }) %>
+<%
+  const p = detail.proposal;
+  const meta = fmt.getStatusMeta(p.status);
+  const hasValidationResult = ['draft_keputusan', 'disetujui', 'disetujui_sebagian', 'ditolak'].includes(p.status);
+%>
+
+<div class="app-shell">
+  <%- include('../partials/sidebar', { activeNav: 'proposals' }) %>
+
+  <main class="main-content">
+    <%- include('../partials/topbar', {
+      heading: 'Detail Proposal',
+      backUrl: '/ormawa/proposals'
+    }) %>
+
+    <% if (flashMessage) { %>
+      <div class="alert-success"><%= flashMessage %></div>
+    <% } %>
+
+    <section class="card">
+      <!-- Header + Status Proposal (Bagian 4B) -->
+      <div class="proposal-header-row">
+        <div>
+          <h2><%= p.kode %></h2>
+          <p class="proposal-header-sub">Diajukan oleh <%= p.ormawa_nama %></p>
+        </div>
+        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+          <span class="chip <%= meta.chipClass %>" data-proposal-status="<%= p.status %>"><%= meta.label %></span>
+          <% if (detail.canEdit) { %>
+            <a href="/ormawa/proposals/<%= p.id %>/edit" class="btn btn-primary btn-sm">
+              <%= p.status === 'revisi_staff' ? 'Revisi & Ajukan Ulang' : 'Lanjutkan Draft' %>
+            </a>
+          <% } %>
+          <% if (detail.canUploadNota) { %>
+            <a href="/ormawa/laporan?proposalId=<%= p.id %>" class="btn btn-primary btn-sm">Unggah Nota</a>
+          <% } %>
+        </div>
+      </div>
+
+      <!-- Status Ringkas Terkini (Bagian 4B) -->
+      <div class="status-banner status-banner-<%= meta.chipClass %>">
+        <div style="font-weight:700; font-size:14.5px; margin-bottom:2px;">
+          Status Proposal Saat Ini: <%= meta.label %>
+        </div>
+        <div style="font-size:13.5px;"><%= meta.description %></div>
+        <% if (p.catatan_staff && (p.status === 'revisi_staff' || p.status === 'ditolak_staff')) { %>
+          <div style="margin-top:8px; padding-top:8px; border-top:1px dashed rgba(0,0,0,0.15); font-size:13.5px;">
+            <strong>Catatan Staff Keuangan:</strong> <%= p.catatan_staff %>
+          </div>
+        <% } %>
+      </div>
+
+      <div class="info-boxes-grid">
+        <div class="info-box">
+          <div class="section-tag">Informasi Kegiatan</div>
+          <div class="kv-row">
+            <span class="kv-label">Nama Kegiatan</span>
+            <span class="kv-val">: <%= p.nama_kegiatan %></span>
+          </div>
+          <div class="kv-row">
+            <span class="kv-label">Tanggal Pelaksanaan</span>
+            <span class="kv-val">: <%= fmt.formatDateLong(p.tanggal_pelaksanaan) %></span>
+          </div>
+          <div class="kv-row">
+            <span class="kv-label">Organisasi</span>
+            <span class="kv-val">: <%= p.ormawa_nama %></span>
+          </div>
+          <div class="kv-row">
+            <span class="kv-label">Total Anggaran</span>
+            <span class="kv-val">: <%= fmt.formatRupiah(p.total_diajukan) %></span>
+          </div>
+          <% if (hasValidationResult) { %>
+            <div class="kv-row">
+              <span class="kv-label">Total Disetujui</span>
+              <span class="kv-val" style="color:var(--primary); font-weight:700;">: <%= fmt.formatRupiah(p.total_disetujui) %></span>
+            </div>
+          <% } %>
+          <div class="kv-row">
+            <span class="kv-label">Status Terkini</span>
+            <span class="kv-val">: <span class="chip <%= meta.chipClass %>" style="padding:3px 10px; font-size:12px;"><%= meta.label %></span></span>
+          </div>
+        </div>
+
+        <div class="info-box">
+          <div class="section-tag">Deskripsi Kegiatan</div>
+          <p class="staff-note-body" style="color:var(--text-dark); margin-bottom:14px;">
+            <%= p.deskripsi || 'Belum ada deskripsi kegiatan yang ditambahkan.' %>
+          </p>
+          <% if (p.catatan_staff) { %>
+            <div class="staff-note-label">Catatan Terbaru Staff Keuangan</div>
+            <p class="staff-note-body" style="margin-bottom:4px;"><%= p.catatan_staff %></p>
+            <% if (p.verified_at) { %>
+              <div class="staff-verified-at">Diverifikasi pada <%= fmt.formatDateTime(p.verified_at) %></div>
+            <% } %>
+          <% } %>
+        </div>
+      </div>
+
+      <!-- Row 2: Riwayat Pengajuan (Log Aktivitas Kronologis Staff Keuangan & Tahapan - Bagian 4A) + Dokumen Proposal -->
+      <div class="info-boxes-grid">
+        <div class="info-box">
+          <div class="section-tag">Riwayat Pengajuan</div>
+          <p style="font-size:12.5px; color:var(--text-secondary); margin-bottom:14px;">
+            Log kronologis tindakan Staff Keuangan terhadap proposal Anda. Status terkini ada di bagian atas halaman.
+          </p>
+
+          <% if (!detail.staffLogs || detail.staffLogs.length === 0) { %>
+            <p style="font-size:14px; color:var(--text-muted);">Belum ada aktivitas Staff Keuangan pada proposal ini.</p>
+          <% } else { %>
+            <div class="timeline-log">
+              <% detail.staffLogs.forEach(function(log) { %>
+                <div class="timeline-entry timeline-entry-staff">
+                  <div class="timeline-entry-head">
+                    <span class="timeline-action"><%= log.aktivitas %></span>
+                    <span class="chip chip-warning" style="padding:2px 9px; font-size:11.5px;"><%= log.tahap %></span>
+                  </div>
+                  <% if (log.catatan) { %>
+                    <div class="timeline-note">Keterangan: <%= log.catatan %></div>
+                  <% } %>
+                  <div class="timeline-meta">
+                    <span>Oleh: <strong><%= log.pengguna_label || 'Staff Keuangan' %></strong></span>
+                    <span><%= fmt.formatDateTime(log.created_at) %></span>
+                  </div>
+                </div>
+              <% }) %>
+            </div>
+          <% } %>
+        </div>
+
+        <div class="info-box" style="align-self:start;">
+          <div class="section-tag">Dokumen Proposal</div>
+          <div class="file-box">
+            <div class="file-info">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#4338ca" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+              <span><%= p.dokumen_nama_asli %></span>
+            </div>
+            <button
+              type="button"
+              class="btn btn-soft btn-sm"
+              data-pdf-url="<%= p.dokumen_pdf %>"
+              data-pdf-name="<%= p.dokumen_nama_asli %>"
+            >Lihat</button>
+          </div>
+
+          <% if (detail.notas && detail.notas.length > 0) {
+               const nMeta = fmt.getNotaStatusMeta(detail.notaStatus);
+          %>
+            <div style="margin-top:18px; padding-top:14px; border-top:1px solid var(--border-card);">
+              <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:10px;">
+                <span style="font-weight:600; font-size:14px;">Dokumen Nota Belanja (<%= detail.notas.length %>)</span>
+                <span class="chip <%= nMeta.chipClass %>" style="padding:3px 10px; font-size:12px;"><%= nMeta.label %></span>
+              </div>
+              <% detail.notas.forEach(function(n) {
+                   const fn = n.nama_file_asli || n.file_pdf.split('/').pop();
+              %>
+                <div class="file-box" style="margin:6px 0;">
+                  <div class="file-info">
+                    <span><%= fn %> (<%= fmt.formatRupiah(n.nominal_nota) %>)</span>
+                  </div>
+                  <button type="button" class="btn btn-outline btn-sm" data-pdf-url="<%= n.file_pdf %>" data-pdf-name="<%= fn %>">Lihat</button>
+                </div>
+              <% }) %>
+            </div>
+          <% } %>
+        </div>
+      </div>
+
+      <!-- Tabel RAB & Hasil Validasi -->
+      <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:12px;">
+        <div class="section-tag" style="margin-bottom:0;">Rencana Anggaran Biaya</div>
+        <% if (detail.canUploadNota) { %>
+          <a href="/ormawa/laporan?proposalId=<%= p.id %>" class="btn btn-primary btn-sm">Unggah Nota</a>
+        <% } %>
+      </div>
+
+      <div class="table-responsive">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Komponen</th>
+              <th>Keterangan</th>
+              <th>Biaya Diajukan</th>
+              <th>Nominal Disetujui</th>
+              <th>Catatan</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% detail.rabItems.forEach(function(item) {
+                 const approvedDisplay = hasValidationResult
+                   ? fmt.formatRupiah(item.nominal_disetujui)
+                   : '-';
+            %>
+              <tr>
+                <td style="font-weight:600;"><%= item.komponen %></td>
+                <td><%= item.keterangan %></td>
+                <td><%= fmt.formatRupiah(item.biaya_diajukan) %></td>
+                <td><%= approvedDisplay %></td>
+                <td>
+                  <% if (item.catatan_wd) { %>
+                    <span><%= item.catatan_wd %></span>
+                  <% } else { %>
+                    <span style="color:var(--text-muted);">-</span>
+                  <% } %>
+                </td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div id="pdfPreviewModal" class="modal-backdrop">
+  <div class="modal-dialog modal-pdf">
+    <div class="modal-header">
+      <h3 id="pdfPreviewTitle">Dokumen Proposal</h3>
+      <div style="display:flex; align-items:center; gap:12px;">
+        <a id="pdfDownloadLink" href="#" target="_blank" class="btn btn-soft btn-sm">Buka Tab Baru</a>
+        <button type="button" class="modal-close" data-close-modal>&times;</button>
+      </div>
+    </div>
+    <iframe id="pdfPreviewFrame" class="pdf-frame" src="" title="Pratinjau Dokumen PDF"></iframe>
+    <img id="imgPreviewFrame" src="" alt="Pratinjau Nota" style="display:none; max-width:100%; max-height:calc(85vh - 90px); object-fit:contain; margin:auto; border-radius:8px;" />
+  </div>
+</div>
+
+<%- include('../partials/scripts') %>

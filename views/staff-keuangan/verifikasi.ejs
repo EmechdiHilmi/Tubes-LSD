@@ -1,0 +1,152 @@
+<%- include('../partials/head', { pageTitle: 'Verifikasi Proposal' }) %>
+<%
+  const p = detail.proposal;
+  const meta = fmt.getStatusMeta(p.status);
+  const pending = detail.isEditable;
+%>
+
+<div class="app-shell">
+  <%- include('../partials/sidebar', { activeNav: 'proposals' }) %>
+
+  <main class="main-content">
+    <%- include('../partials/topbar', {
+      heading: pending ? 'Verifikasi Proposal' : 'Detail Verifikasi Proposal',
+      backUrl: '/staff-keuangan/proposals'
+    }) %>
+
+    <% if (flashMessage) { %>
+      <div class="alert-success"><%= flashMessage %></div>
+    <% } %>
+    <% if (errorMessage) { %>
+      <div class="alert-error"><%= errorMessage %></div>
+    <% } %>
+
+    <section class="card">
+      <div class="proposal-header-row">
+        <div>
+          <h2><%= p.kode %></h2>
+          <div class="proposal-header-sub">Diajukan oleh <%= p.ormawa_nama %></div>
+        </div>
+        <span class="chip <%= meta.chipClass %>"><%= meta.label %></span>
+      </div>
+
+      <div class="info-boxes-grid">
+        <div class="info-box">
+          <span class="section-tag">Informasi Kegiatan</span>
+          <div class="kv-row"><span class="kv-label">Nama Kegiatan</span><span class="kv-val">: <%= p.nama_kegiatan %></span></div>
+          <div class="kv-row"><span class="kv-label">Tanggal Pelaksanaan</span><span class="kv-val">: <%= fmt.formatDateLong(p.tanggal_pelaksanaan) %></span></div>
+          <div class="kv-row"><span class="kv-label">Organisasi</span><span class="kv-val">: <%= p.ormawa_nama %></span></div>
+          <div class="kv-row"><span class="kv-label">Total Diajukan</span><span class="kv-val">: <%= fmt.formatRupiah(p.total_diajukan) %></span></div>
+        </div>
+        <div class="info-box" style="align-self:start;">
+          <span class="section-tag">Dokumen Proposal</span>
+          <div class="file-box">
+            <div class="file-info">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#4338ca" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+              <span><%= p.dokumen_nama_asli %></span>
+            </div>
+            <button
+              type="button"
+              class="btn btn-outline btn-sm"
+              data-pdf-url="<%= p.dokumen_pdf %>"
+              data-pdf-name="<%= p.dokumen_nama_asli %>"
+            >Lihat</button>
+          </div>
+          <div class="staff-verified-at">Diajukan pada <%= fmt.formatDateLong(p.tanggal_pengajuan) %></div>
+          <% if (p.deskripsi) { %>
+            <div class="staff-note-label" style="margin-top:12px;">Deskripsi Kegiatan</div>
+            <p class="staff-note-body" style="margin-bottom:0;"><%= p.deskripsi %></p>
+          <% } %>
+        </div>
+      </div>
+
+      <form method="POST" action="/staff-keuangan/proposals/<%= p.id %>/verifikasi">
+        <span class="section-tag">Rencana Anggaran Biaya</span>
+        <div class="table-responsive">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Komponen</th>
+                <th>Keterangan</th>
+                <th>Biaya Diajukan (Rp)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <% detail.rabItems.forEach(function(r) { %>
+                <tr>
+                  <td style="font-weight:600;"><%= r.komponen %></td>
+                  <td><%= r.keterangan %></td>
+                  <td><%= fmt.formatRupiah(r.biaya_diajukan) %></td>
+                </tr>
+              <% }) %>
+            </tbody>
+          </table>
+        </div>
+        <div class="text-right" style="margin:12px 0 22px; font-weight:700; color:var(--primary);">
+          Total RAB : <%= fmt.formatRupiah(p.total_diajukan) %>
+        </div>
+
+        <div class="staff-note-label">Catatan Staff Keuangan</div>
+        <textarea
+          name="catatan"
+          class="rab-input"
+          style="height:84px; padding:10px 12px; resize:vertical;"
+          placeholder="Tambahkan catatan verifikasi (wajib diisi jika meminta revisi atau menolak)..."
+          <%= pending ? '' : 'readonly' %>
+        ><%= p.catatan_staff || '' %></textarea>
+
+        <% if (pending) { %>
+          <div class="validation-actions-bar" style="justify-content:flex-end;">
+            <div class="action-buttons-right">
+              <button type="submit" name="keputusan" value="tolak" class="btn btn-outline" style="color:var(--danger-text); border-color:var(--danger-border);">Tolak</button>
+              <button type="submit" name="keputusan" value="revisi" class="btn btn-outline" style="color:var(--primary); border-color:var(--primary);">Minta Revisi</button>
+              <button type="submit" name="keputusan" value="setuju" class="btn btn-primary">Setujui</button>
+            </div>
+          </div>
+        <% } else { %>
+          <div class="validation-actions-bar">
+            <div class="draft-status-text">
+              <% if (p.verified_at) { %>Diverifikasi pada <%= fmt.formatDateTime(p.verified_at) %><% } %>
+            </div>
+            <a href="/staff-keuangan/proposals" class="btn btn-outline">Kembali ke Daftar</a>
+          </div>
+        <% } %>
+      </form>
+    </section>
+
+    <% if (detail.auditLogs && detail.auditLogs.length > 0) { %>
+      <section class="card">
+        <h3 class="card-title">Riwayat Aktivitas Proposal</h3>
+        <div class="activity-list">
+          <% detail.auditLogs.forEach(function(log) { %>
+            <div class="activity-item">
+              <span class="activity-dot"></span>
+              <div>
+                <div class="activity-text"><strong><%= log.pengguna_label %></strong> — <%= log.aktivitas %></div>
+                <% if (log.catatan) { %>
+                  <div style="font-size:13px; color:#555a7a; margin-top:2px;">Catatan: <%= log.catatan %></div>
+                <% } %>
+                <div class="activity-time"><%= fmt.formatDateTime(log.created_at) %> (<%= log.tahap %>)</div>
+              </div>
+            </div>
+          <% }) %>
+        </div>
+      </section>
+    <% } %>
+  </main>
+</div>
+
+<div id="pdfPreviewModal" class="modal-backdrop">
+  <div class="modal-dialog modal-pdf">
+    <div class="modal-header">
+      <h3 id="pdfPreviewTitle">Dokumen Proposal</h3>
+      <div style="display:flex; align-items:center; gap:12px;">
+        <a id="pdfDownloadLink" href="#" target="_blank" class="btn btn-soft btn-sm">Buka Tab Baru</a>
+        <button type="button" class="modal-close" data-close-modal>&times;</button>
+      </div>
+    </div>
+    <iframe id="pdfPreviewFrame" class="pdf-frame" src="" title="Pratinjau Dokumen PDF"></iframe>
+  </div>
+</div>
+
+<%- include('../partials/scripts') %>
