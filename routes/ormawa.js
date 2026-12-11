@@ -141,6 +141,8 @@ router.get('/dashboard', async (req, res, next) => {
       activeNav: 'dashboard',
       stats,
       recentActivities,
+      pwSaved: req.query.pwSaved === '1',
+      pwError: req.query.pwError ? String(req.query.pwError).slice(0, 200) : null,
     });
   } catch (err) {
     next(err);

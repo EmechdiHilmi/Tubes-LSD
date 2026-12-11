@@ -8,7 +8,7 @@
 
     <section class="stats-grid-4">
       <a href="/staff-keuangan/proposals?status=menunggu_verifikasi" class="stat-card">
-        <div class="stat-card-label">Menunggu Verifikasi</div>
+        <div class="stat-card-label">Perlu Verifikasi</div>
         <div class="stat-card-value"><%= stats.menungguVerifikasi %></div>
       </a>
       <a href="/staff-keuangan/nota?status=menunggu" class="stat-card">
@@ -45,7 +45,7 @@
               <% if (needVerification.length === 0) { %>
                 <tr>
                   <td colspan="4" class="text-center" style="color:#8c91aa; padding:28px;">
-                    Tidak ada proposal atau nota yang menunggu verifikasi saat ini.
+                    Tidak ada proposal atau nota yang perlu diverifikasi saat ini.
                   </td>
                 </tr>
               <% } else { needVerification.forEach(function(item) { const isNota = item.type === 'nota'; %>

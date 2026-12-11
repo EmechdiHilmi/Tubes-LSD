@@ -41,13 +41,13 @@ class MockSocket extends Duplex {
     this.writable = true;
     this.readable = true;
   }
-  _read() { }
+  _read() {}
   _write(_chunk, _encoding, callback) {
     callback();
   }
-  setTimeout() { }
-  setNoDelay() { }
-  setKeepAlive() { }
+  setTimeout() {}
+  setNoDelay() {}
+  setKeepAlive() {}
 }
 
 function request(app, jar, method, reqPath, body = null, headers = {}) {
@@ -157,7 +157,7 @@ async function run() {
     );
     assert.strictEqual(badLogin.status, 401);
     assert(badLogin.body.includes('Email/NIP/NIM atau kata sandi tidak sesuai'));
-    assert(!badLogin.body.includes('tidak ditemukan'));
+    assert(!badLogin.body.includes('tidak ditemukan')); 
 
     // Login as Ormawa and verify 403 on Wakil Dekan route
     const ormawaJar = new CookieJar();
@@ -212,7 +212,7 @@ async function run() {
     const draftResp = await request(app, wdJar, 'POST', '/wakil-dekan/proposals/1/draft', {
       items: [
         { id: 1, keputusan: 'setuju', nominal_disetujui: 2500000, catatan_wd: '' },
-        { id: 2, keputusan: 'setuju_sebagian', nominal_disetujui: 300000, catatan_wd: 'Sesuaikan harga sewa standar' },
+        { id: 2, keputusan: 'setuju', catatan_wd: '' },
         { id: 3, keputusan: 'tolak', nominal_disetujui: 0, catatan_wd: 'Gunakan fasilitas kampus' },
       ],
     });
@@ -220,23 +220,33 @@ async function run() {
     const draftJson = JSON.parse(draftResp.body);
     assert.strictEqual(draftJson.ok, true);
     assert.strictEqual(draftJson.data.status, 'draft_keputusan');
-    assert.strictEqual(draftJson.data.totalDisetujui, 2800000);
+    assert.strictEqual(draftJson.data.totalDisetujui, 3000000); // nominal mengikuti rekomendasi Staff (tanpa input nominal WD)
 
     // Verify missing note rejected on finalize
     const badFinal = await request(app, wdJar, 'POST', '/wakil-dekan/proposals/1/finalkan', {
       items: [
         { id: 1, keputusan: 'setuju', nominal_disetujui: 2500000, catatan_wd: '' },
-        { id: 2, keputusan: 'setuju_sebagian', nominal_disetujui: 300000, catatan_wd: '' },
-        { id: 3, keputusan: 'tolak', nominal_disetujui: 0, catatan_wd: 'Gunakan fasilitas kampus' },
+        { id: 2, keputusan: 'setuju', catatan_wd: '' },
+        { id: 3, keputusan: 'tolak', nominal_disetujui: 0, catatan_wd: '' },
       ],
     });
     assert.strictEqual(badFinal.status, 400);
+
+    // Wakil Dekan tidak lagi dapat memilih "setuju sebagian" / memasukkan nominal sendiri
+    const partialRejected = await request(app, wdJar, 'POST', '/wakil-dekan/proposals/1/finalkan', {
+      items: [
+        { id: 1, keputusan: 'setuju', catatan_wd: '' },
+        { id: 2, keputusan: 'setuju_sebagian', nominal_disetujui: 300000, catatan_wd: 'x' },
+        { id: 3, keputusan: 'tolak', catatan_wd: 'Gunakan fasilitas kampus' },
+      ],
+    });
+    assert.strictEqual(partialRejected.status, 400);
 
     // Finalize Proposal 1
     const goodFinal = await request(app, wdJar, 'POST', '/wakil-dekan/proposals/1/finalkan', {
       items: [
         { id: 1, keputusan: 'setuju', nominal_disetujui: 2500000, catatan_wd: '' },
-        { id: 2, keputusan: 'setuju_sebagian', nominal_disetujui: 300000, catatan_wd: 'Sesuaikan harga sewa standar' },
+        { id: 2, keputusan: 'setuju', catatan_wd: '' },
         { id: 3, keputusan: 'tolak', nominal_disetujui: 0, catatan_wd: 'Gunakan fasilitas kampus' },
       ],
     });
@@ -244,7 +254,7 @@ async function run() {
     const finalJson = JSON.parse(goodFinal.body);
     assert.strictEqual(finalJson.ok, true);
     assert.strictEqual(finalJson.data.status, 'disetujui_sebagian');
-    assert.strictEqual(finalJson.data.totalDisetujui, 2800000);
+    assert.strictEqual(finalJson.data.totalDisetujui, 3000000);
 
     // Locked after finalize
     const reFinal = await request(app, wdJar, 'POST', '/wakil-dekan/proposals/1/finalkan', {
@@ -379,14 +389,31 @@ async function run() {
       notaItems: [{ komponen: 'Komponen Karangan', nominal_nota: '1.000.000', file_pdf: '/uploads/nota/x.pdf' }],
     });
     assert.strictEqual(badKomp.status, 400);
-    const okNota = await request(app, hmti.jar, 'POST', '/ormawa/laporan/12/nota', {
+    // Wajib minimal satu nota untuk SETIAP komponen yang disetujui (proposal 12 punya 2 komponen)
+    const partialNota = await request(app, hmti.jar, 'POST', '/ormawa/laporan/12/nota', {
       notaItems: [{ komponen: 'Honorarium Trainer', nominal_nota: '1.450.000', file_pdf: '/uploads/nota/nota_pelatihan-lean_honorarium-trainer.pdf' }],
+    });
+    assert.strictEqual(partialNota.status, 400);
+    assert(JSON.parse(partialNota.body).message.includes('Sertifikasi & Modul'));
+    // Semua komponen terpenuhi + boleh menambah nota lain untuk komponen yang sama
+    const okNota = await request(app, hmti.jar, 'POST', '/ormawa/laporan/12/nota', {
+      notaItems: [
+        { komponen: 'Honorarium Trainer', nominal_nota: '1.450.000', file_pdf: '/uploads/nota/nota_pelatihan-lean_honorarium-trainer.pdf' },
+        { komponen: 'Sertifikasi & Modul', nominal_nota: '2.350.000', file_pdf: '/uploads/nota/nota_pelatihan-lean_sertifikasi-modul.pdf' },
+        { komponen: 'Sertifikasi & Modul', nominal_nota: '100.000', file_pdf: '/uploads/nota/nota_tambahan.pdf' },
+      ],
     });
     assert.strictEqual(okNota.status, 200);
     const notaAfter = JSON.parse(fs.readFileSync(DB_PATH, 'utf8')).notaBelanja.filter((n) => n.proposal_id === 12);
-    assert.strictEqual(notaAfter.length, 1);
-    assert.strictEqual(notaAfter[0].status, 'menunggu');
+    assert.strictEqual(notaAfter.length, 3);
+    assert(notaAfter.every((n) => n.status === 'menunggu'));
     assert.strictEqual(notaAfter[0].nominal_nota, 1450000);
+
+    // Staff: label "Sesuai RAB" hanya jika total nota = total RAB disetujui (3.900.000); kurang/lebih ditandai
+    const sesuai = await request(app, staff.jar, 'GET', '/staff-keuangan/nota/12/verifikasi');
+    assert(sesuai.body.includes('Sesuai RAB'));
+    const kurang = await request(app, staff.jar, 'GET', '/staff-keuangan/nota/11/verifikasi');
+    assert(kurang.body.includes('Kurang dari RAB') && !kurang.body.includes('Sesuai RAB'));
 
     // Staff memverifikasi nota
     const verNota = await request(app, staff.jar, 'POST', '/staff-keuangan/nota/12/verifikasi', { keputusan: 'setuju', catatan: '' });
@@ -458,20 +485,58 @@ async function run() {
     const changePass = await request(app, budiJar, 'POST', '/ubah-sandi', 'current_password=password123&new_password=sandiBaru123&confirm_password=sandiBaru123', FORM);
     assert.strictEqual(changePass.status, 200);
     assert(changePass.body.includes('Kata sandi berhasil diubah'));
+    // Ubah sandi Ormawa ada di Dashboard (halaman terpisah dialihkan)
+    assert.strictEqual((await request(app, budiJar, 'GET', '/ubah-sandi')).headers.location, '/ormawa/dashboard');
+    assert((await request(app, budiJar, 'GET', '/ormawa/dashboard')).body.includes('Ubah Kata Sandi'));
     assert((await request(app, admin.jar, 'GET', '/admin/audit-log')).body.includes('PASSWORD_AUDIT'));
     assert(!(await request(app, staff.jar, 'GET', '/staff-keuangan/audit-log')).body.includes('PASSWORD_AUDIT'));
 
-    // Lupa sandi: respons sama untuk akun ada / tidak ada; Admin menerima permintaan lalu mereset
-    const fgOk = await request(app, anon(), 'POST', '/lupa-sandi', 'identifier=2111529999', FORM);
-    const fgNo = await request(app, anon(), 'POST', '/lupa-sandi', 'identifier=tidak-ada', FORM);
-    assert(fgOk.body.includes('diteruskan ke Admin') && fgNo.body.includes('diteruskan ke Admin'));
-    assert((await request(app, admin.jar, 'GET', '/admin/dashboard')).body.includes('Permintaan reset kata sandi dari Budi Santoso'));
+    // Lupa sandi via OTP email: respons sama untuk akun ada / tidak ada; OTP salah ditolak; OTP benar mengganti sandi
+    const mailer = require('../lib/mailer');
+    const sentOtps = [];
+    const originalSend = mailer.sendOtpEmail;
+    mailer.sendOtpEmail = async (info) => { sentOtps.push(info); return { delivered: true }; };
+    try {
+      const jarOk = anon();
+      const jarNo = anon();
+      const fgOk = await request(app, jarOk, 'POST', '/lupa-sandi', 'identifier=2111529999', FORM);
+      const fgNo = await request(app, jarNo, 'POST', '/lupa-sandi', 'identifier=tidak-ada', FORM);
+      assert.strictEqual(fgOk.status, 302);
+      assert.strictEqual(fgNo.status, 302);
+      assert.strictEqual(fgOk.headers.location, fgNo.headers.location);
+      assert.strictEqual(sentOtps.length, 1);
+      assert.strictEqual(sentOtps[0].to, 'budi@ormawa.ac.id');
+      assert(/^\d{6}$/.test(sentOtps[0].otp));
+      // Admin melihat tanda merah pada akun yang meminta reset
+      assert((await request(app, admin.jar, 'GET', '/admin/pengguna')).body.includes('class="reset-dot"'));
+
+      const otpPage = await request(app, jarOk, 'GET', '/lupa-sandi/verifikasi');
+      assert.strictEqual(otpPage.status, 200);
+      assert((await request(app, anon(), 'GET', '/lupa-sandi/verifikasi')).status === 302, 'tanpa permintaan OTP harus kembali ke langkah 1');
+      const wrongOtp = sentOtps[0].otp === '000000' ? '111111' : '000000';
+      const badOtp = await request(app, jarOk, 'POST', '/lupa-sandi/verifikasi', `otp=${wrongOtp}&new_password=sandiOtp123&confirm_password=sandiOtp123`, FORM);
+      assert.strictEqual(badOtp.status, 400);
+      const noMatch = await request(app, jarOk, 'POST', '/lupa-sandi/verifikasi', `otp=${sentOtps[0].otp}&new_password=sandiOtp123&confirm_password=beda12345`, FORM);
+      assert.strictEqual(noMatch.status, 400);
+      const goodOtp = await request(app, jarOk, 'POST', '/lupa-sandi/verifikasi', `otp=${sentOtps[0].otp}&new_password=sandiOtp123&confirm_password=sandiOtp123`, FORM);
+      assert.strictEqual(goodOtp.status, 302);
+      assert.strictEqual((await request(app, anon(), 'POST', '/login', 'identifier=2111529999&password=sandiOtp123', FORM)).status, 302);
+      assert.strictEqual((await request(app, anon(), 'POST', '/login', 'identifier=2111529999&password=sandiBaru123', FORM)).status, 401);
+      // OTP tidak bisa dipakai dua kali; tanda merah hilang setelah reset selesai
+      assert.strictEqual((await request(app, jarOk, 'POST', '/lupa-sandi/verifikasi', `otp=${sentOtps[0].otp}&new_password=lagi12345&confirm_password=lagi12345`, FORM)).status, 302);
+      assert(!(await request(app, admin.jar, 'GET', '/admin/pengguna')).body.includes('class="reset-dot"'));
+    } finally {
+      mailer.sendOtpEmail = originalSend;
+    }
+
+    // Admin tetap dapat mereset sandi pengguna
     assert.strictEqual((await request(app, bem.jar, 'POST', `/admin/pengguna/${budi.id}/reset-password`, 'password=baru1234', FORM)).status, 403);
     const resetResp = await request(app, admin.jar, 'POST', `/admin/pengguna/${budi.id}/reset-password`, 'password=baru1234', FORM);
     assert.strictEqual(resetResp.status, 302);
-    assert.strictEqual((await request(app, anon(), 'POST', '/login', 'identifier=2111529999&password=password123', FORM)).status, 401);
+    assert.strictEqual((await request(app, anon(), 'POST', '/login', 'identifier=2111529999&password=sandiOtp123', FORM)).status, 401);
     assert.strictEqual((await request(app, anon(), 'POST', '/login', 'identifier=2111529999&password=baru1234', FORM)).status, 302);
     assert(!fs.readFileSync(DB_PATH, 'utf8').includes('baru1234'), 'sandi tidak boleh tersimpan polos');
+    assert(!fs.readFileSync(DB_PATH, 'utf8').includes('sandiOtp123'), 'sandi tidak boleh tersimpan polos');
 
     console.log('SEMUA TES MODUL ORMAWA, STAFF KEUANGAN, ADMIN BERHASIL (100% PASS)!');
   } finally {

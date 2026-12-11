@@ -58,7 +58,9 @@
       </div>
     </div>
 
-    <a href="/ubah-sandi" class="btn btn-outline btn-sm" title="Ubah kata sandi">Ubah Kata Sandi</a>
+    <% if (!currentUser || currentUser.role !== 'ormawa') { %>
+      <a href="/ubah-sandi" class="btn btn-outline btn-sm" title="Ubah kata sandi">Ubah Kata Sandi</a>
+    <% } %>
     <div class="user-pill">
       <div class="user-avatar"><%= currentUser ? currentUser.avatar_initials : '' %></div>
       <div class="user-info-text">

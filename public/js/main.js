@@ -280,7 +280,18 @@
       notaForm.action = `/ormawa/laporan/${pid}/nota`;
       subtitle.textContent = `${btn.getAttribute('data-proposal-title') || ''} — Anggaran disetujui ${btn.getAttribute('data-budget') || ''}`;
       rowsBox.innerHTML = '';
-      rowsBox.appendChild(buildRow());
+      // Satu baris disiapkan untuk setiap komponen yang disetujui (wajib minimal satu nota per komponen).
+      // Baris tambahan tetap dapat ditambahkan lewat tombol "+ Tambah File Nota".
+      const initialRows = Math.max(1, approvedItems.length);
+      for (let i = 0; i < initialRows; i += 1) {
+        const row = buildRow();
+        rowsBox.appendChild(row);
+        if (approvedItems[i]) {
+          const sel = row.querySelector('.nota-komponen-select');
+          sel.value = approvedItems[i].komponen;
+          sel.dispatchEvent(new Event('change'));
+        }
+      }
       refreshRemoveButtons();
       notaModal.classList.add('open');
     }
@@ -298,6 +309,14 @@
       if (approvedItems.length === 0) {
         e.preventDefault();
         showToast('Tidak ada komponen biaya yang disetujui untuk proposal ini.', true);
+        return;
+      }
+      // Setiap komponen yang disetujui wajib memiliki minimal satu nota.
+      const chosen = new Set(Array.from(rowsBox.querySelectorAll('.nota-komponen-select')).map((s) => s.value));
+      const missing = approvedItems.filter((it) => !chosen.has(it.komponen)).map((it) => it.komponen);
+      if (missing.length > 0) {
+        e.preventDefault();
+        showToast('Nota belum lengkap. Tambahkan nota untuk komponen: ' + missing.join(', ') + '.', true);
       }
     });
 
@@ -307,25 +326,27 @@
     }
   }
 
-  // ---------- Rekomendasi Staff Keuangan: pilih Tolak -> nominal otomatis 0 ----------
-  document.querySelectorAll('.staff-rek-row').forEach((row) => {
+  // Verifikasi Staff Keuangan:
+  // - pilih "Tolak" -> nominal otomatis 0 dan dikunci (readonly)
+  // - pilih "Setuju Sebagian" -> nominal otomatis separuh dari yang diajukan (tetap bisa diedit)
+  // - pilih "Setuju" -> nominal kembali ke nilai penuh
+  document.querySelectorAll('tr[data-rec-row]').forEach((row) => {
+    const select = row.querySelector('.rec-select');
+    const nominalEl = row.querySelector('.rec-nominal');
+    if (!select || !nominalEl || select.disabled) return;
     const diajukan = Number(row.getAttribute('data-biaya-diajukan')) || 0;
-    const selectEl = row.querySelector('.staff-rek-select');
-    const nominalEl = row.querySelector('.staff-rek-nominal');
-    if (!selectEl || !nominalEl || selectEl.disabled) return;
-
-    selectEl.addEventListener('change', () => {
-      if (selectEl.value === 'tolak') {
+    select.addEventListener('change', () => {
+      if (select.value === 'tolak') {
         nominalEl.value = '0';
         nominalEl.readOnly = true;
-      } else if (selectEl.value === 'setuju') {
+      } else if (select.value === 'setuju_sebagian') {
         nominalEl.readOnly = false;
-        nominalEl.value = nominalEl.hasAttribute('data-currency') ? formatThousands(String(diajukan)) : String(diajukan);
+        nominalEl.value = formatThousands(String(Math.floor(diajukan / 2)));
+      } else if (select.value === 'setuju') {
+        nominalEl.readOnly = false;
+        nominalEl.value = formatThousands(String(diajukan));
       } else {
         nominalEl.readOnly = false;
-        if (parseCurrency(nominalEl.value) === 0 && diajukan > 0) {
-          nominalEl.value = nominalEl.hasAttribute('data-currency') ? formatThousands(String(diajukan)) : String(diajukan);
-        }
       }
     });
   });
@@ -358,8 +379,9 @@
       return total;
     }
 
+    // Wakil Dekan hanya menyetujui (sesuai nominal rekomendasi Staff Keuangan) atau menolak.
     function applyRowDecision(row, choice) {
-      const diajukan = Number(row.getAttribute('data-biaya-diajukan')) || 0;
+      const rekomendasi = Number(row.getAttribute('data-rekomendasi-nominal')) || 0;
       const nominalInput = row.querySelector('.nominal-input');
       row.setAttribute('data-decision', choice);
 
@@ -367,20 +389,7 @@
         b.classList.toggle('active', b.getAttribute('data-choice') === choice);
       });
 
-      if (choice === 'setuju') {
-        nominalInput.value = formatRupiah(diajukan);
-        nominalInput.readOnly = true;
-      } else if (choice === 'tolak') {
-        nominalInput.value = formatRupiah(0);
-        nominalInput.readOnly = true;
-      } else if (choice === 'setuju_sebagian') {
-        const current = parseCurrency(nominalInput.value);
-        if (current === 0 || current >= diajukan) {
-          nominalInput.value = formatRupiah(Math.round(diajukan * 0.6));
-        }
-        nominalInput.readOnly = !isEditable;
-        if (isEditable) nominalInput.focus();
-      }
+      nominalInput.value = formatRupiah(choice === 'setuju' ? rekomendasi : 0);
       recalculateTotals();
     }
 
@@ -390,19 +399,6 @@
           btn.addEventListener('click', () => {
             applyRowDecision(row, btn.getAttribute('data-choice'));
           });
-        });
-
-        const nominalInput = row.querySelector('.nominal-input');
-        nominalInput.addEventListener('input', () => {
-          const val = parseCurrency(nominalInput.value);
-          nominalInput.dataset.raw = String(val);
-          nominalInput.value = val ? 'Rp. ' + val.toLocaleString('id-ID') : '';
-          recalculateTotals();
-        });
-        nominalInput.addEventListener('blur', () => {
-          const val = parseCurrency(nominalInput.value);
-          nominalInput.value = formatRupiah(val);
-          recalculateTotals();
         });
       });
     }
@@ -431,15 +427,7 @@
         const diajukan = Number(row.getAttribute('data-biaya-diajukan')) || 0;
         const item = items.find((i) => i.id === id);
         if (!item || item.keputusan === 'pending') {
-          return `Silakan pilih keputusan untuk komponen "${name}".`;
-        }
-        if (item.keputusan === 'setuju_sebagian') {
-          if (item.nominal_disetujui <= 0 || item.nominal_disetujui >= diajukan) {
-            return `Nominal disetujui untuk "${name}" harus di antara Rp. 1 dan ${formatRupiah(diajukan - 1)}.`;
-          }
-          if (!item.catatan_wd) {
-            return `Tambahkan catatan alasan persetujuan sebagian untuk "${name}".`;
-          }
+          return `Silakan pilih Setujui atau Tolak untuk komponen "${name}".`;
         }
         if (item.keputusan === 'tolak' && !item.catatan_wd) {
           return `Tambahkan catatan alasan penolakan untuk "${name}".`;
@@ -491,8 +479,11 @@
           return;
         }
         const total = recalculateTotals();
-        const setujuCount = items.filter((i) => i.keputusan === 'setuju').length;
-        const sebagianCount = items.filter((i) => i.keputusan === 'setuju_sebagian').length;
+        const diajukanById = new Map(Array.from(validasiForm.querySelectorAll('tr[data-item-id]'))
+          .map((r) => [Number(r.getAttribute('data-item-id')), Number(r.getAttribute('data-biaya-diajukan')) || 0]));
+        const approved = items.filter((i) => i.keputusan === 'setuju');
+        const setujuCount = approved.filter((i) => i.nominal_disetujui >= diajukanById.get(i.id)).length;
+        const sebagianCount = approved.length - setujuCount;
         const tolakCount = items.filter((i) => i.keputusan === 'tolak').length;
 
         confirmSummaryEl.innerHTML =

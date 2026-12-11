@@ -18,6 +18,11 @@
 
     <section class="card">
       <h2 class="card-title">Daftar Akun Pengguna</h2>
+      <% if (users.some(function(u) { return u.reset_pending; })) { %>
+        <p style="font-size:13px; color:var(--text-secondary); margin-bottom:12px;">
+          <span class="reset-dot"></span>Tanda merah = pengguna tersebut meminta reset kata sandi. Tanda hilang setelah kata sandi berhasil diganti.
+        </p>
+      <% } %>
       <div class="table-responsive">
         <table class="data-table pengguna-table">
           <thead>
@@ -34,7 +39,9 @@
           <tbody>
             <% users.forEach(function(u) { %>
               <tr>
-                <td style="font-weight:600;"><%= u.nama %></td>
+                <td style="font-weight:600;">
+                  <% if (u.reset_pending) { %><span class="reset-dot" title="Meminta reset kata sandi" aria-label="Meminta reset kata sandi"></span><% } %><%= u.nama %>
+                </td>
                 <td><%= u.identifier %></td>
                 <td><%= u.email %></td>
                 <td><span class="chip chip-info"><%= fmt.getRoleDisplayName(u.role) %></span></td>

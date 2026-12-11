@@ -11,7 +11,7 @@
 
     <section class="stats-grid-4">
       <a href="/staff-keuangan/proposals?status=menunggu_verifikasi" class="stat-card">
-        <div class="stat-card-label">Menunggu Verifikasi</div>
+        <div class="stat-card-label">Perlu Verifikasi</div>
         <div class="stat-card-value"><%= stats.menungguVerifikasi %></div>
       </a>
       <a href="/staff-keuangan/nota?status=menunggu" class="stat-card">
@@ -42,8 +42,8 @@
 
         <select name="status" class="filter-select" onchange="this.form.submit()">
           <option value="all" <%= filters.status === 'all' ? 'selected' : '' %>>Semua Status</option>
-          <option value="menunggu_verifikasi" <%= filters.status === 'menunggu_verifikasi' ? 'selected' : '' %>>Menunggu verifikasi</option>
-          <option value="revisi_staff" <%= filters.status === 'revisi_staff' ? 'selected' : '' %>>Perlu Revisi</option>
+          <option value="menunggu_verifikasi" <%= filters.status === 'menunggu_verifikasi' ? 'selected' : '' %>>Perlu verifikasi</option>
+          <option value="revisi_staff" <%= filters.status === 'revisi_staff' ? 'selected' : '' %>>Menunggu revisi Ormawa</option>
           <option value="terverifikasi" <%= filters.status === 'terverifikasi' ? 'selected' : '' %>>Terverifikasi (Ke Wakil Dekan)</option>
           <option value="disetujui" <%= filters.status === 'disetujui' ? 'selected' : '' %>>Disetujui Wakil Dekan</option>
           <option value="disetujui_sebagian" <%= filters.status === 'disetujui_sebagian' ? 'selected' : '' %>>Disetujui Sebagian</option>
@@ -95,7 +95,7 @@
                 </td>
               </tr>
             <% } else { result.rows.forEach(function(p) {
-                 const meta = fmt.getStatusMeta(p.status);
+                 const meta = fmt.getStatusMeta(p.status, 'staff_keuangan');
                  const pending = p.status === 'menunggu_verifikasi';
             %>
               <tr>

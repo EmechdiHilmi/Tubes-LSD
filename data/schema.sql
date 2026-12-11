@@ -19,6 +19,7 @@ CREATE TABLE IF NOT EXISTS users (
   ormawa_id INT NULL,
   avatar_initials VARCHAR(8) NOT NULL DEFAULT 'US',
   is_active TINYINT(1) NOT NULL DEFAULT 1,
+  reset_requested_at DATETIME NULL COMMENT 'Waktu permintaan reset sandi yang belum selesai',
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT fk_users_ormawa FOREIGN KEY (ormawa_id) REFERENCES ormawa(id) ON DELETE SET NULL
 );

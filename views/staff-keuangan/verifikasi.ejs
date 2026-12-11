@@ -1,5 +1,9 @@
 <%- include('../partials/head', { pageTitle: 'Verifikasi Proposal' }) %>
-  <% const p=detail.proposal; const meta=fmt.getStatusMeta(p.status); const pending=detail.isEditable; %>
+<%
+  const p = detail.proposal;
+  const meta = fmt.getStatusMeta(p.status, 'staff_keuangan');
+  const pending = detail.isEditable;
+%>
 
     <div class="app-shell">
       <%- include('../partials/sidebar', { activeNav: 'proposals' }) %>
@@ -90,16 +94,18 @@
             <tbody>
               <% detail.rabItems.forEach(function(r) {
                    const isTolak = r.rekomendasi_keputusan_staff === 'tolak';
-                   const initNominal = isTolak
+                   const recNominal = isTolak
                      ? 0
-                     : Number(r.rekomendasi_nominal_staff !== undefined && r.rekomendasi_nominal_staff !== null ? r.rekomendasi_nominal_staff : r.biaya_diajukan);
+                     : (r.rekomendasi_keputusan_staff && r.rekomendasi_keputusan_staff !== 'pending' && r.rekomendasi_nominal_staff !== undefined && r.rekomendasi_nominal_staff !== null)
+                       ? Number(r.rekomendasi_nominal_staff)
+                       : Number(r.biaya_diajukan);
               %>
-                <tr class="staff-rek-row" data-biaya-diajukan="<%= Number(r.biaya_diajukan) %>">
+                <tr data-rec-row data-biaya-diajukan="<%= r.biaya_diajukan %>">
                   <td style="font-weight:600;"><%= r.komponen %><input type="hidden" name="rab_item_id" value="<%= r.id %>" /></td>
                   <td><%= r.keterangan %></td>
                   <td><%= fmt.formatRupiah(r.biaya_diajukan) %></td>
                   <td>
-                    <select name="rekomendasi_keputusan" class="filter-select staff-rek-select" style="width:100%;" <%= pending ? '' : 'disabled' %> required>
+                    <select name="rekomendasi_keputusan" class="filter-select rec-select" style="width:100%;" <%= pending ? '' : 'disabled' %> required>
                       <option value="">Pilih rekomendasi</option>
                       <option value="setuju" <%= r.rekomendasi_keputusan_staff === 'setuju' ? 'selected' : '' %>>Setuju</option>
                       <option value="setuju_sebagian" <%= r.rekomendasi_keputusan_staff === 'setuju_sebagian' ? 'selected' : '' %>>Setuju Sebagian</option>
@@ -107,7 +113,7 @@
                     </select>
                   </td>
                   <td>
-                    <input type="number" name="rekomendasi_nominal" class="rab-input staff-rek-nominal" min="0" max="<%= Number(r.biaya_diajukan) %>" step="1" value="<%= initNominal %>" <%= (!pending || isTolak) ? 'readonly' : '' %> required />
+                    <input type="text" name="rekomendasi_nominal" class="rab-input rec-nominal" inputmode="numeric" data-currency autocomplete="off" value="<%= fmt.formatNumber(recNominal) %>" <%= (!pending || isTolak) ? 'readonly' : '' %> required />
                   </td>
                   <td><input type="text" name="rekomendasi_catatan" class="rab-input" maxlength="1000" value="<%= r.catatan_staff_item || '' %>" <%= pending ? '' : 'readonly' %> placeholder="Catatan kondisi komponen" /></td>
                 </tr>

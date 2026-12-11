@@ -1277,7 +1277,11 @@ a.stat-card:hover {
 .aksi-cell form { margin: 0; }
 
 /* Revisi: kontras status Draft dan perapian posisi dropdown filter. */
-.chip-draft { background: #fff0b3; color: #795400; border: 1px solid #f4d36b; }
+/* Draft: abu-abu (beda dari kuning 'Menunggu verifikasi') dengan border tegas agar tidak menyatu dengan latar putih/abu halaman. */
+.chip-draft { background: #d5d9e4; color: #2f3447; border: 1px solid #8a92aa; }
 .filter-bar .search-box { flex: 1 1 260px; }
 .filter-bar .filter-select { flex: 0 1 190px; min-width: 165px; max-width: 100%; }
 @media (max-width: 640px) { .filter-bar .search-box, .filter-bar .filter-select, .filter-bar > .btn { width: 100% !important; flex: 1 1 100%; } }
+
+/* Penanda merah: pengguna yang meminta reset kata sandi (Admin > Pengguna & Ormawa). */
+.reset-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #dc2626; box-shadow: 0 0 0 3px #fee2e2; margin-right: 8px; vertical-align: middle; flex-shrink: 0; }

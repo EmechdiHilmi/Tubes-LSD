@@ -1,0 +1,49 @@
+<%- include('partials/head', { pageTitle: 'Verifikasi OTP' }) %>
+
+<div class="login-page">
+  <section class="login-brand">
+    <div class="login-logo">DanaOrmawa</div>
+  </section>
+
+  <section class="login-form-panel">
+    <div class="login-card">
+      <h1>Verifikasi OTP</h1>
+      <p class="login-desc">
+        Jika akun Anda terdaftar, kode OTP 6 digit telah dikirim ke email terdaftar dan berlaku <%= ttl %> menit.
+        Masukkan kode tersebut beserta kata sandi baru Anda.
+      </p>
+
+      <% if (error) { %>
+        <div class="alert-error" role="alert"><%= error %></div>
+      <% } %>
+
+      <form action="/lupa-sandi/verifikasi" method="POST" autocomplete="off">
+        <div class="form-group">
+          <label for="otp">Kode OTP</label>
+          <div class="input-icon-wrap">
+            <input type="text" id="otp" name="otp" inputmode="numeric" pattern="\d{6}" maxlength="6" placeholder="6 digit kode OTP" required autofocus />
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="new_password">Kata sandi baru (minimal 8 karakter)</label>
+          <div class="input-icon-wrap">
+            <input type="password" id="new_password" name="new_password" minlength="8" placeholder="Masukkan kata sandi baru" required autocomplete="new-password" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="confirm_password">Konfirmasi kata sandi baru</label>
+          <div class="input-icon-wrap">
+            <input type="password" id="confirm_password" name="confirm_password" minlength="8" placeholder="Ulangi kata sandi baru" required autocomplete="new-password" />
+          </div>
+        </div>
+        <button type="submit" class="btn-primary-full">Simpan Kata Sandi Baru</button>
+      </form>
+
+      <p class="login-footer-note" style="margin-top:16px;">
+        Belum menerima kode? <a href="/lupa-sandi" class="link-btn">Kirim ulang</a> &middot; <a href="/login" class="link-btn">Kembali masuk</a>
+      </p>
+    </div>
+  </section>
+</div>
+
+<%- include('partials/scripts') %>

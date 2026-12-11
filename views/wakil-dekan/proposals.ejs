@@ -95,8 +95,7 @@
               </tr>
             <% } else { %>
               <% result.rows.forEach(function(p) {
-                   const rawMeta = fmt.getStatusMeta(p.status);
-                   const meta = p.status === 'menunggu_validasi' ? { ...rawMeta, label: 'Perlu validasi' } : rawMeta;
+                   const meta = fmt.getStatusMeta(p.status, 'wakil_dekan');
                    const btnClass = p.status === 'menunggu_validasi'
                      ? 'btn-primary'
                      : p.status === 'draft_keputusan'
