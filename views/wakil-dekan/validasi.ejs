@@ -86,6 +86,7 @@
                 <th>Komponen</th>
                 <th>Keterangan</th>
                 <th>Biaya Diajukan</th>
+                <th>Rekomendasi Staff Keuangan</th>
                 <th>Keputusan</th>
                 <th>Nominal Disetujui</th>
                 <th>Catatan</th>
@@ -93,35 +94,46 @@
             </thead>
             <tbody>
               <% detail.rabItems.forEach(function(item) {
-                   const isPartial = item.keputusan === 'setuju_sebagian';
-                   const displayedNominal = item.keputusan === 'pending' ? 0 : item.nominal_disetujui;
+                   const REC_LABEL = { setuju: 'Setuju', setuju_sebagian: 'Setuju Sebagian', tolak: 'Tolak', pending: 'Belum dinilai' };
+                   const recKey = item.rekomendasi_keputusan_staff || 'pending';
+                   // Nominal rekomendasi Staff Keuangan; jika belum dinilai, sesuai nominal yang diajukan.
+                   const recNominal = (recKey !== 'pending' && item.rekomendasi_nominal_staff !== undefined && item.rekomendasi_nominal_staff !== null)
+                     ? Number(item.rekomendasi_nominal_staff)
+                     : Number(item.biaya_diajukan);
+                   // Wakil Dekan hanya menyetujui (sesuai rekomendasi) atau menolak.
+                   const choice = ['setuju', 'setuju_sebagian'].includes(item.keputusan) ? 'setuju' : item.keputusan;
+                   const displayedNominal = choice === 'pending' ? 0 : item.nominal_disetujui;
+                   const canApprove = recNominal > 0;
               %>
                 <tr
                   data-item-id="<%= item.id %>"
                   data-komponen="<%= item.komponen %>"
                   data-biaya-diajukan="<%= item.biaya_diajukan %>"
-                  data-decision="<%= item.keputusan %>"
+                  data-rekomendasi-nominal="<%= recNominal %>"
+                  data-decision="<%= choice %>"
                 >
                   <td style="font-weight:600;"><%= item.komponen %></td>
                   <td><%= item.keterangan %></td>
                   <td><%= fmt.formatRupiah(item.biaya_diajukan) %></td>
+                  <td style="min-width:190px;">
+                    <div style="font-weight:600;"><%= REC_LABEL[recKey] || REC_LABEL.pending %></div>
+                    <div><%= fmt.formatRupiah(recNominal) %></div>
+                    <% if (item.catatan_staff_item) { %>
+                      <div style="font-size:12.5px; color:var(--text-secondary); margin-top:2px;">Catatan: <%= item.catatan_staff_item %></div>
+                    <% } %>
+                  </td>
                   <td>
                     <div class="decision-group">
                       <button
                         type="button"
-                        class="decision-btn <%= item.keputusan === 'setuju' ? 'active' : '' %>"
+                        class="decision-btn <%= choice === 'setuju' ? 'active' : '' %>"
                         data-choice="setuju"
-                        <%= editable ? '' : 'disabled' %>
-                      >Setuju</button>
+                        <% if (!canApprove) { %>title="Staff Keuangan tidak merekomendasikan dana untuk komponen ini"<% } %>
+                        <%= editable && canApprove ? '' : 'disabled' %>
+                      >Setujui</button>
                       <button
                         type="button"
-                        class="decision-btn <%= item.keputusan === 'setuju_sebagian' ? 'active' : '' %>"
-                        data-choice="setuju_sebagian"
-                        <%= editable ? '' : 'disabled' %>
-                      >Setuju Sebagian</button>
-                      <button
-                        type="button"
-                        class="decision-btn <%= item.keputusan === 'tolak' ? 'active' : '' %>"
+                        class="decision-btn <%= choice === 'tolak' ? 'active' : '' %>"
                         data-choice="tolak"
                         <%= editable ? '' : 'disabled' %>
                       >Tolak</button>
@@ -132,7 +144,7 @@
                       type="text"
                       class="rab-input nominal-input"
                       value="<%= fmt.formatRupiah(displayedNominal) %>"
-                      <%= editable && isPartial ? '' : 'readonly' %>
+                      readonly
                     />
                   </td>
                   <td style="min-width:210px;">
@@ -140,7 +152,7 @@
                       type="text"
                       class="rab-input note-input"
                       value="<%= item.catatan_wd || '' %>"
-                      placeholder="Tambahkan catatan..."
+                      placeholder="Catatan (wajib jika menolak)..."
                       <%= editable ? '' : 'readonly' %>
                     />
                   </td>

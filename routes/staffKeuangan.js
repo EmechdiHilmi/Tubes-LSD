@@ -12,6 +12,8 @@ const {
   getNotaDetailForStaffKeuangan,
   verifyNotaByStaff,
   updateSystemSettings,
+  listProposalsNeedingNotaReminder,
+  runNotaDeadlineReminders,
   listAuditLogs,
 } = require('../lib/store');
 const { getSettings } = require('../lib/db');
@@ -108,7 +110,12 @@ router.get('/proposals/:id/verifikasi', async (req, res, next) => {
 router.post('/proposals/:id/verifikasi', async (req, res, next) => {
   try {
     const { keputusan, catatan } = req.body;
-    await verifyProposalByStaff(req.params.id, req.session.user, { keputusan, catatan });
+    const ids = Array.isArray(req.body.rab_item_id) ? req.body.rab_item_id : (req.body.rab_item_id ? [req.body.rab_item_id] : []);
+    const keputusanItem = Array.isArray(req.body.rekomendasi_keputusan) ? req.body.rekomendasi_keputusan : (req.body.rekomendasi_keputusan ? [req.body.rekomendasi_keputusan] : []);
+    const nominal = Array.isArray(req.body.rekomendasi_nominal) ? req.body.rekomendasi_nominal : (req.body.rekomendasi_nominal ? [req.body.rekomendasi_nominal] : []);
+    const catatanItem = Array.isArray(req.body.rekomendasi_catatan) ? req.body.rekomendasi_catatan : (req.body.rekomendasi_catatan ? [req.body.rekomendasi_catatan] : []);
+    const rekomendasiItems = ids.map((id, i) => ({ id, keputusan: keputusanItem[i], nominal: nominal[i], catatan: catatanItem[i] }));
+    await verifyProposalByStaff(req.params.id, req.session.user, { keputusan, catatan, rekomendasiItems });
     if (req.headers.accept?.includes('application/json') || req.is('application/json')) {
       return res.json({ ok: true, message: 'Verifikasi proposal berhasil disimpan.' });
     }
@@ -160,6 +167,24 @@ router.get('/nota', async (req, res, next) => {
   } catch (err) {
     next(err);
   }
+});
+
+// Pengingat batas waktu nota dikelola Staff Keuangan.
+router.get('/pengingat', async (req, res, next) => {
+  try {
+    const reminderData = await listProposalsNeedingNotaReminder();
+    res.render('staff-keuangan/pengingat', {
+      pageTitle: 'Pengingat Batas Waktu Nota', activeNav: 'pengingat', reminderData,
+      flashMessage: req.query.reminded !== undefined ? `Pengingat selesai dijalankan: ${req.query.reminded} notifikasi dikirim.` : null,
+    });
+  } catch (err) { next(err); }
+});
+
+router.post('/pengingat/jalankan', async (req, res, next) => {
+  try {
+    const result = await runNotaDeadlineReminders({ actorLabel: `${req.session.user.nama} (Staff Keuangan)`, actorId: req.session.user.id, actorRole: 'staff_keuangan', force: true });
+    return res.redirect(`/staff-keuangan/pengingat?reminded=${result.sentCount}`);
+  } catch (err) { next(err); }
 });
 
 // Konfigurasi batas waktu unggah nota dikelola Staff Keuangan (sebelumnya di Admin).

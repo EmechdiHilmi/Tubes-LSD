@@ -82,6 +82,7 @@ function mountAuditRoute(router, { basePath, viewPath, role, pageTitle = 'Audit 
         tahap,
         periode,
         tahapIn,
+        includePasswordAudit: role === 'admin',
         limit: 8,
         page,
       });

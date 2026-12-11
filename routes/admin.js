@@ -4,14 +4,14 @@ const { requireAuth, requireRole } = require('../lib/authMiddleware');
 const {
   getOrmawaList,
   getAdminDashboardData,
-  listProposalsNeedingNotaReminder,
-  runNotaDeadlineReminders,
   sendAnnouncementToAllOrmawa,
   resetUserPasswordByAdmin,
   listAllUsersWithOrmawa,
   createUserByAdmin,
+  updateUserByAdmin,
   toggleUserActiveByAdmin,
   createOrmawaByAdmin,
+  deleteOrmawaByAdmin,
 } = require('../lib/store');
 const { mountAuditRoute } = require('./shared/reportAudit');
 const { mountNotificationRoutes } = require('./shared/notifications');
@@ -34,9 +34,7 @@ router.get('/dashboard', async (req, res, next) => {
       pageTitle: 'Dashboard Admin',
       activeNav: 'dashboard',
       ...data,
-      flashMessage: req.query.reminded !== undefined
-          ? `Pemeriksaan pengingat selesai: ${req.query.reminded} notifikasi pengingat dikirim.`
-          : null,
+      flashMessage: null,
     });
   } catch (err) {
     next(err);
@@ -59,35 +57,12 @@ router.post('/pengumuman', async (req, res, next) => {
 
 router.get('/pengingat', async (req, res, next) => {
   try {
-    const reminderData = await listProposalsNeedingNotaReminder();
     res.render('admin/pengingat', {
-      pageTitle: 'Pengingat Batas Waktu Nota',
+      pageTitle: 'Pengumuman Ormawa',
       activeNav: 'pengingat',
-      reminderData,
-      flashMessage: req.query.reminded !== undefined
-        ? `Pengingat selesai dijalankan: ${req.query.reminded} notifikasi dikirim ke ormawa yang bersangkutan.`
-        : req.query.announced === '1'
-          ? 'Pengumuman berhasil dikirim ke seluruh ormawa.'
-          : null,
+      flashMessage: req.query.announced === '1' ? 'Pengumuman berhasil dikirim ke seluruh ormawa.' : null,
       errorMessage: req.query.error || null,
     });
-  } catch (err) {
-    next(err);
-  }
-});
-
-router.post('/pengingat/jalankan', async (req, res, next) => {
-  try {
-    const result = await runNotaDeadlineReminders({
-      actorLabel: `${req.session.user.nama} (Admin)`,
-      actorId: req.session.user.id,
-      force: true,
-    });
-    if (req.headers.accept?.includes('application/json') || req.is('application/json')) {
-      return res.json({ ok: true, data: result });
-    }
-    const target = req.body.redirectTo === 'dashboard' ? '/admin/dashboard' : '/admin/pengingat';
-    return res.redirect(`${target}?reminded=${result.sentCount}`);
   } catch (err) {
     next(err);
   }
@@ -111,8 +86,12 @@ router.get('/pengguna', async (req, res, next) => {
           : req.query.saved === 'reset'
             ? 'Kata sandi pengguna berhasil direset. Sampaikan kata sandi baru kepada pengguna yang bersangkutan.'
             : req.query.saved === 'toggle'
-            ? 'Status aktif pengguna berhasil diperbarui.'
-            : null,
+              ? 'Status aktif pengguna berhasil diperbarui.'
+              : req.query.saved === 'edit'
+                ? 'Data akun berhasil diperbarui.'
+                : req.query.saved === 'delete-ormawa'
+                  ? 'Organisasi mahasiswa berhasil dihapus.'
+                  : null,
       errorMessage: req.query.error || null,
     });
   } catch (err) {
@@ -124,8 +103,8 @@ router.post('/pengguna', async (req, res, next) => {
   try {
     const { nama, email, identifier, role, ormawa_id, password } = req.body;
     const rawPass = String(password || 'password123');
-    if (rawPass.length < 6) {
-      return res.redirect(`/admin/pengguna?error=${encodeURIComponent('Kata sandi minimal 6 karakter.')}`);
+    if (rawPass.length < 8) {
+      return res.redirect(`/admin/pengguna?error=${encodeURIComponent('Kata sandi minimal 8 karakter.')}`);
     }
     const passwordHash = await bcrypt.hash(rawPass, 10);
     await createUserByAdmin(
@@ -143,9 +122,9 @@ router.post('/pengguna', async (req, res, next) => {
 
 router.post('/pengguna/:id/reset-password', async (req, res, next) => {
   try {
-    const rawPass = String(req.body.password || '');
-    if (rawPass.length < 6) {
-      return res.redirect(`/admin/pengguna?error=${encodeURIComponent('Kata sandi baru minimal 6 karakter.')}`);
+    const rawPass = String(req.body.password || 'password123');
+    if (rawPass.length < 8) {
+      return res.redirect(`/admin/pengguna?error=${encodeURIComponent('Kata sandi minimal 8 karakter.')}`);
     }
     await resetUserPasswordByAdmin(req.params.id, await bcrypt.hash(rawPass, 10), req.session.user);
     return res.redirect('/admin/pengguna?saved=reset');
@@ -153,6 +132,16 @@ router.post('/pengguna/:id/reset-password', async (req, res, next) => {
     if (err.statusCode === 400 || err.statusCode === 404) {
       return res.redirect(`/admin/pengguna?error=${encodeURIComponent(err.message)}`);
     }
+    return next(err);
+  }
+});
+
+router.post('/pengguna/:id/edit', async (req, res, next) => {
+  try {
+    await updateUserByAdmin(req.params.id, { nama: req.body.nama, email: req.body.email }, req.session.user);
+    return res.redirect('/admin/pengguna?saved=edit');
+  } catch (err) {
+    if (err.statusCode === 400 || err.statusCode === 404) return res.redirect(`/admin/pengguna?error=${encodeURIComponent(err.message)}`);
     return next(err);
   }
 });
@@ -180,6 +169,16 @@ router.post('/ormawa', async (req, res, next) => {
     if (err.statusCode === 400) {
       return res.redirect(`/admin/pengguna?error=${encodeURIComponent(err.message)}`);
     }
+    return next(err);
+  }
+});
+
+router.post('/ormawa/:id/delete', async (req, res, next) => {
+  try {
+    await deleteOrmawaByAdmin(req.params.id, req.session.user);
+    return res.redirect('/admin/pengguna?saved=delete-ormawa');
+  } catch (err) {
+    if (err.statusCode === 400 || err.statusCode === 404) return res.redirect(`/admin/pengguna?error=${encodeURIComponent(err.message)}`);
     return next(err);
   }
 });

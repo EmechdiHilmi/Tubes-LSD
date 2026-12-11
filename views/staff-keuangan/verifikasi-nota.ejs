@@ -114,9 +114,13 @@
           </div>
           <div style="margin-top:12px; display:flex; align-items:center; gap:12px; font-weight:700; color:var(--primary); flex-wrap:wrap;">
             <span>Total Nota : <%= fmt.formatRupiah(detail.totalNota) %></span>
-            <span class="chip <%= detail.isSesuaiRab ? 'chip-success' : 'chip-danger' %>">
-              <%= detail.isSesuaiRab ? 'Sesuai RAB' : 'Melebihi RAB' %>
-            </span>
+            <% if (detail.isSesuaiRab) { %>
+              <span class="chip chip-success">Sesuai RAB</span>
+            <% } else if (detail.selisihNota > 0) { %>
+              <span class="chip chip-danger">Melebihi RAB (+<%= fmt.formatRupiah(detail.selisihNota) %>)</span>
+            <% } else { %>
+              <span class="chip chip-warning">Kurang dari RAB (-<%= fmt.formatRupiah(-detail.selisihNota) %>)</span>
+            <% } %>
           </div>
         </div>
       </div>

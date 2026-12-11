@@ -18,6 +18,11 @@
 
     <section class="card">
       <h2 class="card-title">Daftar Akun Pengguna</h2>
+      <% if (users.some(function(u) { return u.reset_pending; })) { %>
+        <p style="font-size:13px; color:var(--text-secondary); margin-bottom:12px;">
+          <span class="reset-dot"></span>Tanda merah = pengguna tersebut meminta reset kata sandi. Tanda hilang setelah kata sandi berhasil diganti.
+        </p>
+      <% } %>
       <div class="table-responsive">
         <table class="data-table pengguna-table">
           <thead>
@@ -34,7 +39,9 @@
           <tbody>
             <% users.forEach(function(u) { %>
               <tr>
-                <td style="font-weight:600;"><%= u.nama %></td>
+                <td style="font-weight:600;">
+                  <% if (u.reset_pending) { %><span class="reset-dot" title="Meminta reset kata sandi" aria-label="Meminta reset kata sandi"></span><% } %><%= u.nama %>
+                </td>
                 <td><%= u.identifier %></td>
                 <td><%= u.email %></td>
                 <td><span class="chip chip-info"><%= fmt.getRoleDisplayName(u.role) %></span></td>
@@ -46,6 +53,8 @@
                 </td>
                 <td>
                   <div class="aksi-cell">
+                    <button type="button" class="btn btn-outline btn-sm btn-edit-user"
+                            data-user-id="<%= u.id %>" data-user-name="<%= u.nama %>" data-user-email="<%= u.email %>">Edit</button>
                     <button type="button" class="btn btn-outline btn-sm btn-reset-pw"
                             data-user-id="<%= u.id %>" data-user-name="<%= u.nama %>">Reset Sandi</button>
                     <% if (currentUser && Number(u.id) !== Number(currentUser.id)) { %>
@@ -104,7 +113,7 @@
           </div>
           <div class="form-group">
             <label for="u_password">Kata Sandi Awal</label>
-            <input type="password" id="u_password" name="password" class="rab-input" value="password123" minlength="6" required />
+            <input type="password" id="u_password" name="password" class="rab-input" value="password123" minlength="8" required />
           </div>
           <button type="submit" class="btn btn-primary">Tambah Pengguna</button>
         </form>
@@ -118,6 +127,7 @@
               <tr>
                 <th>Singkatan</th>
                 <th>Nama Lengkap Organisasi</th>
+                <th>Aksi</th>
               </tr>
             </thead>
             <tbody>
@@ -125,6 +135,7 @@
                 <tr>
                   <td style="font-weight:600;"><%= o.singkatan %></td>
                   <td><%= o.nama %></td>
+                  <td><form method="POST" action="/admin/ormawa/<%= o.id %>/delete" onsubmit="return confirm('Hapus organisasi ini? Ormawa yang sudah memiliki proposal tidak dapat dihapus.');"><button type="submit" class="btn btn-danger-outline btn-sm">Hapus</button></form></td>
                 </tr>
               <% }) %>
             </tbody>
@@ -149,6 +160,17 @@
   </main>
 </div>
 
+<div id="editUserModal" class="modal-backdrop">
+  <div class="modal-dialog" style="max-width:460px;">
+    <div class="modal-header"><h3>Ubah Data Pengguna</h3><button type="button" class="modal-close" data-close-modal>&times;</button></div>
+    <form id="editUserForm" method="POST" action="">
+      <div class="form-group"><label for="editUserName">Nama</label><input id="editUserName" name="nama" class="rab-input" required maxlength="150" /></div>
+      <div class="form-group"><label for="editUserEmail">Email</label><input id="editUserEmail" name="email" type="email" class="rab-input" required maxlength="150" /></div>
+      <div style="display:flex;justify-content:flex-end;gap:10px;"><button type="button" class="btn btn-outline" data-close-modal>Batal</button><button type="submit" class="btn btn-primary">Simpan Perubahan</button></div>
+    </form>
+  </div>
+</div>
+
 <div id="resetPwModal" class="modal-backdrop">
   <div class="modal-dialog" style="max-width:420px;">
     <div class="modal-header">
@@ -157,11 +179,11 @@
     </div>
     <form id="resetPwForm" method="POST" action="">
       <p style="font-size:14px; color:var(--text-secondary); margin-bottom:14px;">
-        Tetapkan kata sandi baru untuk <strong id="resetPwName"></strong>, lalu sampaikan kepada pengguna.
+        Atur kata sandi awal untuk <strong id="resetPwName"></strong>. Nilai awalnya password123 dan dapat diubah admin.
       </p>
       <div class="form-group">
-        <label for="resetPwInput">Kata sandi baru (min. 6 karakter)</label>
-        <input type="text" id="resetPwInput" name="password" class="rab-input" minlength="6" required autocomplete="off" />
+        <label for="resetPwInput">Kata sandi baru (min. 8 karakter)</label>
+        <input type="password" id="resetPwInput" name="password" class="rab-input" value="password123" minlength="8" required autocomplete="new-password" />
       </div>
       <div style="display:flex; justify-content:flex-end; gap:10px;">
         <button type="button" class="btn btn-outline" data-close-modal>Batal</button>
@@ -172,11 +194,20 @@
 </div>
 
 <script>
+  document.querySelectorAll('.btn-edit-user').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      document.getElementById('editUserForm').action = '/admin/pengguna/' + btn.dataset.userId + '/edit';
+      document.getElementById('editUserName').value = btn.dataset.userName || '';
+      document.getElementById('editUserEmail').value = btn.dataset.userEmail || '';
+      document.getElementById('editUserModal').classList.add('open');
+    });
+  });
+
   document.querySelectorAll('.btn-reset-pw').forEach(function (btn) {
     btn.addEventListener('click', function () {
       document.getElementById('resetPwForm').action = '/admin/pengguna/' + btn.dataset.userId + '/reset-password';
       document.getElementById('resetPwName').textContent = btn.dataset.userName;
-      document.getElementById('resetPwInput').value = '';
+      document.getElementById('resetPwInput').value = 'password123';
       document.getElementById('resetPwModal').classList.add('open');
       document.getElementById('resetPwInput').focus();
     });

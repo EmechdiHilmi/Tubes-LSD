@@ -10,6 +10,9 @@
       topbarAction: { href: '/ormawa/proposals/buat', label: '+ Proposal Baru', btnClass: 'btn-primary' }
     }) %>
 
+    <% if (pwSaved) { %><div class="alert-success" role="status">Kata sandi berhasil diubah.</div><% } %>
+    <% if (pwError) { %><div class="alert-error" role="alert"><%= pwError %></div><% } %>
+
     <section class="stats-grid-4">
       <a href="/ormawa/proposals?status=draft_ormawa" class="stat-card">
         <div class="stat-card-label">Draft</div>
@@ -58,6 +61,17 @@
           </div>
         <% }) } %>
       </div>
+    </section>
+
+    <section class="card" id="ubahSandi" style="max-width:620px;">
+      <h2 class="card-title">Ubah Kata Sandi</h2>
+      <form method="POST" action="/ubah-sandi">
+        <input type="hidden" name="from" value="dashboard" />
+        <div class="form-group"><label for="current_password">Kata sandi saat ini</label><input type="password" id="current_password" name="current_password" class="rab-input" required autocomplete="current-password" /></div>
+        <div class="form-group"><label for="new_password">Kata sandi baru (minimal 8 karakter)</label><input type="password" id="new_password" name="new_password" class="rab-input" minlength="8" required autocomplete="new-password" /></div>
+        <div class="form-group"><label for="confirm_password">Konfirmasi kata sandi baru</label><input type="password" id="confirm_password" name="confirm_password" class="rab-input" minlength="8" required autocomplete="new-password" /></div>
+        <button type="submit" class="btn btn-primary">Simpan Kata Sandi</button>
+      </form>
     </section>
   </main>
 </div>

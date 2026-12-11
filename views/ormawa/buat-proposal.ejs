@@ -40,6 +40,7 @@
 
     <form id="proposalForm" method="POST" action="<%= formAction %>" enctype="multipart/form-data" data-has-doc="<%= proposal.dokumen_pdf ? 'true' : 'false' %>">
       <input type="hidden" name="submitAction" id="submitActionField" value="draft" />
+      <input type="hidden" name="hapus_dokumen_pdf" id="hapusDokumenPdf" value="<%= proposal.hapus_dokumen_pdf ? '1' : '0' %>" />
 
       <section class="card">
         <h2 class="card-title">Informasi Kegiatan</h2>
@@ -173,13 +174,16 @@
           <h2 class="card-title">Dokumen Proposal Anggaran</h2>
 
           <% if (isEdit && proposal.dokumen_nama_asli) { %>
-            <div class="file-box" style="margin-top:0; margin-bottom:14px;">
+            <div class="file-box" id="existingProposalFile" style="margin-top:0; margin-bottom:14px;">
               <div class="file-info">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#4338ca" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
                 <span><%= proposal.dokumen_nama_asli %></span>
               </div>
               <% if (proposal.dokumen_pdf) { %>
-                <button type="button" class="btn btn-soft btn-sm" data-pdf-url="<%= proposal.dokumen_pdf %>" data-pdf-name="<%= proposal.dokumen_nama_asli %>">Lihat</button>
+                <div style="display:flex;gap:8px;align-items:center;">
+                  <button type="button" class="btn btn-soft btn-sm" data-pdf-url="<%= proposal.dokumen_pdf %>" data-pdf-name="<%= proposal.dokumen_nama_asli %>">Lihat</button>
+                  <button type="button" id="btnRemoveProposalFile" class="btn btn-danger-outline btn-sm">Hapus</button>
+                </div>
               <% } %>
             </div>
           <% } %>
@@ -192,6 +196,7 @@
             <span style="font-size:12.5px; color:var(--text-muted); margin-top:4px;">Format PDF, maksimal 10 MB</span>
             <input type="file" id="dokumen_pdf" name="dokumen_pdf" accept="application/pdf,.pdf" style="display:none;" />
           </label>
+          <button type="button" id="btnClearSelectedProposalFile" class="btn btn-danger-outline btn-sm" style="display:none; margin-top:10px; align-self:flex-start;">Hapus file yang dipilih</button>
         </div>
       </section>
 

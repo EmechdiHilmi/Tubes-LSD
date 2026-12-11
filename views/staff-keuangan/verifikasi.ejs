@@ -69,14 +69,35 @@
                 <th>Komponen</th>
                 <th>Keterangan</th>
                 <th>Biaya Diajukan (Rp)</th>
+                <th>Rekomendasi Staff</th>
+                <th>Nominal Rekomendasi (Rp)</th>
+                <th>Catatan Staff per Komponen</th>
               </tr>
             </thead>
             <tbody>
               <% detail.rabItems.forEach(function(r) { %>
                 <tr>
-                  <td style="font-weight:600;"><%= r.komponen %></td>
+                  <td style="font-weight:600;"><%= r.komponen %><input type="hidden" name="rab_item_id" value="<%= r.id %>" /></td>
                   <td><%= r.keterangan %></td>
                   <td><%= fmt.formatRupiah(r.biaya_diajukan) %></td>
+                  <td>
+                    <select name="rekomendasi_keputusan" class="filter-select" style="width:100%;" <%= pending ? '' : 'disabled' %> required>
+                      <option value="">Pilih rekomendasi</option>
+                      <option value="setuju" <%= r.rekomendasi_keputusan_staff === 'setuju' ? 'selected' : '' %>>Setuju</option>
+                      <option value="setuju_sebagian" <%= r.rekomendasi_keputusan_staff === 'setuju_sebagian' ? 'selected' : '' %>>Setuju Sebagian</option>
+                      <option value="tolak" <%= r.rekomendasi_keputusan_staff === 'tolak' ? 'selected' : '' %>>Tolak</option>
+                    </select>
+                  </td>
+                  <td>
+                    <%
+                      // Awalnya terisi otomatis sesuai nominal yang diajukan Ormawa; tetap dapat diedit.
+                      const recNominal = (r.rekomendasi_keputusan_staff && r.rekomendasi_keputusan_staff !== 'pending' && r.rekomendasi_nominal_staff !== undefined && r.rekomendasi_nominal_staff !== null)
+                        ? Number(r.rekomendasi_nominal_staff)
+                        : Number(r.biaya_diajukan);
+                    %>
+                    <input type="text" name="rekomendasi_nominal" class="rab-input" inputmode="numeric" data-currency autocomplete="off" value="<%= fmt.formatNumber(recNominal) %>" <%= pending ? '' : 'readonly' %> required />
+                  </td>
+                  <td><input type="text" name="rekomendasi_catatan" class="rab-input" maxlength="1000" value="<%= r.catatan_staff_item || '' %>" <%= pending ? '' : 'readonly' %> placeholder="Catatan kondisi komponen" /></td>
                 </tr>
               <% }) %>
             </tbody>

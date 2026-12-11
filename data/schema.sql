@@ -19,6 +19,7 @@ CREATE TABLE IF NOT EXISTS users (
   ormawa_id INT NULL,
   avatar_initials VARCHAR(8) NOT NULL DEFAULT 'US',
   is_active TINYINT(1) NOT NULL DEFAULT 1,
+  reset_requested_at DATETIME NULL COMMENT 'Waktu permintaan reset sandi yang belum selesai',
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT fk_users_ormawa FOREIGN KEY (ormawa_id) REFERENCES ormawa(id) ON DELETE SET NULL
 );
@@ -72,6 +73,9 @@ CREATE TABLE IF NOT EXISTS rab_items (
   keputusan ENUM('pending', 'setuju', 'setuju_sebagian', 'tolak') NOT NULL DEFAULT 'pending',
   nominal_disetujui BIGINT NOT NULL DEFAULT 0,
   catatan_wd TEXT NULL,
+  rekomendasi_keputusan_staff VARCHAR(24) NOT NULL DEFAULT 'pending',
+  rekomendasi_nominal_staff BIGINT NOT NULL DEFAULT 0,
+  catatan_staff_item TEXT NULL,
   urutan INT NOT NULL DEFAULT 1,
   CONSTRAINT fk_rab_proposal FOREIGN KEY (proposal_id) REFERENCES proposals(id) ON DELETE CASCADE
 );

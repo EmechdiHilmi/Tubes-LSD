@@ -1,0 +1,20 @@
+<%- include('../partials/head', { pageTitle: 'Pengingat Batas Waktu Nota' }) %>
+<div class="app-shell">
+  <%- include('../partials/sidebar', { activeNav: 'pengingat' }) %>
+  <main class="main-content">
+    <%- include('../partials/topbar', { heading: 'Pengingat Batas Waktu Nota', subtitle: 'Pantau proposal yang belum melengkapi nota belanja terverifikasi' }) %>
+    <% if (flashMessage) { %><div class="alert-success"><%= flashMessage %></div><% } %>
+    <section class="card">
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:14px; margin-bottom:18px; flex-wrap:wrap;">
+        <div><h2 class="card-title" style="margin-bottom:4px;">Daftar Proposal Belum Lengkap Nota</h2>
+          <p style="font-size:13.5px; color:var(--text-secondary);">Batas waktu: <strong><%= reminderData.deadlineDays %> hari</strong> setelah tanggal pelaksanaan. Pengingat hanya dikirim kepada Ormawa pemilik proposal.</p></div>
+        <form method="POST" action="/staff-keuangan/pengingat/jalankan"><button type="submit" class="btn btn-primary">Kirim Pengingat Sekarang</button></form>
+      </div>
+      <div class="table-responsive"><table class="data-table"><thead><tr><th>Kegiatan</th><th>Organisasi</th><th>Tanggal Pelaksanaan</th><th>Batas Waktu Nota</th><th>Status Nota</th><th>Kondisi Tenggat</th><th>Pengingat Terakhir</th></tr></thead><tbody>
+      <% if (!reminderData.items.length) { %><tr><td colspan="7" class="text-center" style="padding:28px;">Tidak ada proposal yang memerlukan pengingat nota.</td></tr><% } else { reminderData.items.forEach(function(item) { const nMeta = fmt.getNotaStatusMeta(item.nota_status); %>
+        <tr><td><strong><%= item.kode %></strong><div style="font-size:12.5px;color:#555a7a;"><%= item.nama_kegiatan %></div></td><td><%= item.ormawa_singkatan %></td><td><%= fmt.formatDateLong(item.tanggal_pelaksanaan) %></td><td><%= fmt.formatDateLong(item.deadline_date) %></td><td><span class="chip <%= nMeta.chipClass %>"><%= nMeta.label %></span></td><td><% if (item.is_overdue) { %><span class="chip chip-danger">Terlambat <%= Math.abs(item.days_left) %> hari</span><% } else { %><span class="chip chip-warning">Sisa <%= item.days_left %> hari</span><% } %></td><td><%= item.last_reminded_at ? fmt.formatDateTime(item.last_reminded_at) : 'Belum pernah' %></td></tr>
+      <% }) } %></tbody></table></div>
+    </section>
+  </main>
+</div>
+<%- include('../partials/scripts') %>

@@ -127,7 +127,12 @@
     const fileInput = document.getElementById('dokumen_pdf');
     const fileLabel = document.getElementById('proposalFileLabel');
     const submitField = document.getElementById('submitActionField');
-    const hasExistingDoc = proposalForm.getAttribute('data-has-doc') === 'true';
+    let hasExistingDoc = proposalForm.getAttribute('data-has-doc') === 'true';
+    const removeDocField = document.getElementById('hapusDokumenPdf');
+    const existingDocBox = document.getElementById('existingProposalFile');
+    const removeDocButton = document.getElementById('btnRemoveProposalFile');
+    const clearSelectedFileButton = document.getElementById('btnClearSelectedProposalFile');
+    const defaultFileLabel = fileLabel ? fileLabel.textContent.trim() : '';
 
     function recalcRab() {
       let total = 0;
@@ -164,7 +169,28 @@
 
     if (fileInput && fileLabel) {
       fileInput.addEventListener('change', () => {
-        if (fileInput.files && fileInput.files[0]) fileLabel.textContent = fileInput.files[0].name;
+        if (fileInput.files && fileInput.files[0]) {
+          fileLabel.textContent = fileInput.files[0].name;
+          if (clearSelectedFileButton) clearSelectedFileButton.style.display = 'inline-flex';
+          if (removeDocField) removeDocField.value = '0';
+        }
+      });
+    }
+    if (clearSelectedFileButton) {
+      clearSelectedFileButton.addEventListener('click', () => {
+        if (fileInput) fileInput.value = '';
+        clearSelectedFileButton.style.display = 'none';
+        if (fileLabel) fileLabel.textContent = defaultFileLabel;
+      });
+    }
+    if (removeDocButton) {
+      removeDocButton.addEventListener('click', () => {
+        if (fileInput) fileInput.value = '';
+        if (clearSelectedFileButton) clearSelectedFileButton.style.display = 'none';
+        if (removeDocField) removeDocField.value = '1';
+        hasExistingDoc = false;
+        if (existingDocBox) existingDocBox.remove();
+        if (fileLabel) fileLabel.textContent = 'Dokumen proposal dihapus. Unggah file baru jika ingin mengajukan.';
       });
     }
 
@@ -254,7 +280,18 @@
       notaForm.action = `/ormawa/laporan/${pid}/nota`;
       subtitle.textContent = `${btn.getAttribute('data-proposal-title') || ''} — Anggaran disetujui ${btn.getAttribute('data-budget') || ''}`;
       rowsBox.innerHTML = '';
-      rowsBox.appendChild(buildRow());
+      // Satu baris disiapkan untuk setiap komponen yang disetujui (wajib minimal satu nota per komponen).
+      // Baris tambahan tetap dapat ditambahkan lewat tombol "+ Tambah File Nota".
+      const initialRows = Math.max(1, approvedItems.length);
+      for (let i = 0; i < initialRows; i += 1) {
+        const row = buildRow();
+        rowsBox.appendChild(row);
+        if (approvedItems[i]) {
+          const sel = row.querySelector('.nota-komponen-select');
+          sel.value = approvedItems[i].komponen;
+          sel.dispatchEvent(new Event('change'));
+        }
+      }
       refreshRemoveButtons();
       notaModal.classList.add('open');
     }
@@ -272,6 +309,14 @@
       if (approvedItems.length === 0) {
         e.preventDefault();
         showToast('Tidak ada komponen biaya yang disetujui untuk proposal ini.', true);
+        return;
+      }
+      // Setiap komponen yang disetujui wajib memiliki minimal satu nota.
+      const chosen = new Set(Array.from(rowsBox.querySelectorAll('.nota-komponen-select')).map((s) => s.value));
+      const missing = approvedItems.filter((it) => !chosen.has(it.komponen)).map((it) => it.komponen);
+      if (missing.length > 0) {
+        e.preventDefault();
+        showToast('Nota belum lengkap. Tambahkan nota untuk komponen: ' + missing.join(', ') + '.', true);
       }
     });
 
@@ -309,8 +354,9 @@
       return total;
     }
 
+    // Wakil Dekan hanya menyetujui (sesuai nominal rekomendasi Staff Keuangan) atau menolak.
     function applyRowDecision(row, choice) {
-      const diajukan = Number(row.getAttribute('data-biaya-diajukan')) || 0;
+      const rekomendasi = Number(row.getAttribute('data-rekomendasi-nominal')) || 0;
       const nominalInput = row.querySelector('.nominal-input');
       row.setAttribute('data-decision', choice);
 
@@ -318,20 +364,7 @@
         b.classList.toggle('active', b.getAttribute('data-choice') === choice);
       });
 
-      if (choice === 'setuju') {
-        nominalInput.value = formatRupiah(diajukan);
-        nominalInput.readOnly = true;
-      } else if (choice === 'tolak') {
-        nominalInput.value = formatRupiah(0);
-        nominalInput.readOnly = true;
-      } else if (choice === 'setuju_sebagian') {
-        const current = parseCurrency(nominalInput.value);
-        if (current === 0 || current >= diajukan) {
-          nominalInput.value = formatRupiah(Math.round(diajukan * 0.6));
-        }
-        nominalInput.readOnly = !isEditable;
-        if (isEditable) nominalInput.focus();
-      }
+      nominalInput.value = formatRupiah(choice === 'setuju' ? rekomendasi : 0);
       recalculateTotals();
     }
 
@@ -341,19 +374,6 @@
           btn.addEventListener('click', () => {
             applyRowDecision(row, btn.getAttribute('data-choice'));
           });
-        });
-
-        const nominalInput = row.querySelector('.nominal-input');
-        nominalInput.addEventListener('input', () => {
-          const val = parseCurrency(nominalInput.value);
-          nominalInput.dataset.raw = String(val);
-          nominalInput.value = val ? 'Rp. ' + val.toLocaleString('id-ID') : '';
-          recalculateTotals();
-        });
-        nominalInput.addEventListener('blur', () => {
-          const val = parseCurrency(nominalInput.value);
-          nominalInput.value = formatRupiah(val);
-          recalculateTotals();
         });
       });
     }
@@ -382,15 +402,10 @@
         const diajukan = Number(row.getAttribute('data-biaya-diajukan')) || 0;
         const item = items.find((i) => i.id === id);
         if (!item || item.keputusan === 'pending') {
-          return `Silakan pilih keputusan untuk komponen "${name}".`;
+          return `Silakan pilih Setujui atau Tolak untuk komponen "${name}".`;
         }
-        if (item.keputusan === 'setuju_sebagian') {
-          if (item.nominal_disetujui <= 0 || item.nominal_disetujui >= diajukan) {
-            return `Nominal disetujui untuk "${name}" harus di antara Rp. 1 dan ${formatRupiah(diajukan - 1)}.`;
-          }
-          if (!item.catatan_wd) {
-            return `Tambahkan catatan alasan persetujuan sebagian untuk "${name}".`;
-          }
+        if (item.keputusan === 'setuju' && item.nominal_disetujui < diajukan && !item.catatan_wd) {
+          return `Tambahkan catatan untuk persetujuan "${name}" (nominal berbeda dari yang diajukan).`;
         }
         if (item.keputusan === 'tolak' && !item.catatan_wd) {
           return `Tambahkan catatan alasan penolakan untuk "${name}".`;
@@ -442,8 +457,11 @@
           return;
         }
         const total = recalculateTotals();
-        const setujuCount = items.filter((i) => i.keputusan === 'setuju').length;
-        const sebagianCount = items.filter((i) => i.keputusan === 'setuju_sebagian').length;
+        const diajukanById = new Map(Array.from(validasiForm.querySelectorAll('tr[data-item-id]'))
+          .map((r) => [Number(r.getAttribute('data-item-id')), Number(r.getAttribute('data-biaya-diajukan')) || 0]));
+        const approved = items.filter((i) => i.keputusan === 'setuju');
+        const setujuCount = approved.filter((i) => i.nominal_disetujui >= diajukanById.get(i.id)).length;
+        const sebagianCount = approved.length - setujuCount;
         const tolakCount = items.filter((i) => i.keputusan === 'tolak').length;
 
         confirmSummaryEl.innerHTML =
