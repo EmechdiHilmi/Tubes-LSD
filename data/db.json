@@ -36,7 +36,7 @@
       "nama": "Ahmad Fauzan",
       "email": "bemfti@ormawa.ac.id",
       "identifier": "2111521001",
-      "password_hash": "$2b$10$uZPctTVg1IacCGF1KlQs5ewKfnX5t3dOWx9mwOpsk1/aBR1yZlPna",
+      "password_hash": "$2b$10$9qmyx6SEv9ffVascvRCbROliZtIcNmG3kuN.kDp/UXmsaXh5mSxKu",
       "role": "ormawa",
       "ormawa_id": 1,
       "avatar_initials": "AF",
@@ -79,6 +79,51 @@
       "total_disetujui": 2400000,
       "id": 1,
       "last_reminded_at": null
+    },
+    {
+      "kode": "Seminar",
+      "nama_kegiatan": "Seminar Sustainability",
+      "deskripsi": "seminar tentang lingkungan",
+      "tanggal_pelaksanaan": "2026-12-31",
+      "periode": "Semester Ganjil 2026",
+      "dokumen_pdf": "/uploads/proposals/1796992041229_Tugas_DFD.pdf",
+      "dokumen_nama_asli": "Tugas DFD.pdf",
+      "total_diajukan": 5400000,
+      "status": "disetujui_sebagian",
+      "ormawa_id": 1,
+      "pengaju_id": 3,
+      "tanggal_pengajuan": "2026-12-11",
+      "catatan_staff": null,
+      "verified_by": 2,
+      "verified_at": "2026-12-11T12:41:43.978Z",
+      "validated_by": 1,
+      "draft_saved_at": null,
+      "finalized_at": "2026-12-11T12:47:20.401Z",
+      "total_disetujui": 3000000,
+      "id": 2,
+      "last_reminded_at": null
+    },
+    {
+      "kode": "BAKTI FTI",
+      "nama_kegiatan": "Bimbingan Aktivitas Kemahasiswaan dalam Trasisi Ilmiah Fakultas Teknologi Informasi",
+      "deskripsi": "Pengenalan kehidupan kampus",
+      "tanggal_pelaksanaan": "2027-01-31",
+      "periode": "Semester Ganjil 2026",
+      "dokumen_pdf": "/uploads/proposals/1796995730997_laporan-serapan-semester-ganjil-2026.pdf",
+      "dokumen_nama_asli": "laporan-serapan-semester-ganjil-2026.pdf",
+      "total_diajukan": 11000000,
+      "status": "disetujui_sebagian",
+      "ormawa_id": 1,
+      "pengaju_id": 3,
+      "tanggal_pengajuan": "2026-12-11",
+      "catatan_staff": null,
+      "verified_by": 2,
+      "verified_at": "2026-12-11T13:42:17.000Z",
+      "validated_by": 1,
+      "draft_saved_at": null,
+      "finalized_at": "2026-12-11T13:48:04.793Z",
+      "total_disetujui": 5000000,
+      "id": 3
     }
   ],
   "rabItems": [
@@ -109,6 +154,104 @@
       "catatan_staff_item": "",
       "urutan": 2,
       "id": 2
+    },
+    {
+      "proposal_id": 2,
+      "komponen": "Konsumsi",
+      "keterangan": "100 peserta",
+      "biaya_diajukan": 1500000,
+      "keputusan": "setuju_sebagian",
+      "nominal_disetujui": 1000000,
+      "catatan_wd": "ormawa cari sponsor",
+      "rekomendasi_keputusan_staff": "setuju_sebagian",
+      "rekomendasi_nominal_staff": 1000000,
+      "catatan_staff_item": "ormawa cari sponsor",
+      "urutan": 1,
+      "id": 3
+    },
+    {
+      "proposal_id": 2,
+      "komponen": "gedung",
+      "keterangan": "1 hari",
+      "biaya_diajukan": 900000,
+      "keputusan": "tolak",
+      "nominal_disetujui": 0,
+      "catatan_wd": "pakai seminar E",
+      "rekomendasi_keputusan_staff": "setuju",
+      "rekomendasi_nominal_staff": 900000,
+      "catatan_staff_item": "",
+      "urutan": 2,
+      "id": 4
+    },
+    {
+      "proposal_id": 2,
+      "komponen": "pemateri",
+      "keterangan": "2 orang",
+      "biaya_diajukan": 3000000,
+      "keputusan": "setuju_sebagian",
+      "nominal_disetujui": 2000000,
+      "catatan_wd": "tambahkan dengan uang kas",
+      "rekomendasi_keputusan_staff": "setuju_sebagian",
+      "rekomendasi_nominal_staff": 2000000,
+      "catatan_staff_item": "tambahkan dengan uang kas",
+      "urutan": 3,
+      "id": 5
+    },
+    {
+      "proposal_id": 3,
+      "komponen": "gedung",
+      "keterangan": "2 hari",
+      "biaya_diajukan": 2000000,
+      "keputusan": "setuju_sebagian",
+      "nominal_disetujui": 1000000,
+      "catatan_wd": "pakai gedung convention hall diskon 50%",
+      "rekomendasi_keputusan_staff": "setuju_sebagian",
+      "rekomendasi_nominal_staff": 1000000,
+      "catatan_staff_item": "pakai gedung convention hall diskon 50%",
+      "urutan": 1,
+      "id": 6
+    },
+    {
+      "proposal_id": 3,
+      "komponen": "konsumsi",
+      "keterangan": "350 peserta",
+      "biaya_diajukan": 3500000,
+      "keputusan": "tolak",
+      "nominal_disetujui": 0,
+      "catatan_wd": "ormawa cari sponsor",
+      "rekomendasi_keputusan_staff": "setuju_sebagian",
+      "rekomendasi_nominal_staff": 1750000,
+      "catatan_staff_item": "ormawa cari sponsor",
+      "urutan": 2,
+      "id": 7
+    },
+    {
+      "proposal_id": 3,
+      "komponen": "perlengkapan",
+      "keterangan": "dekor dan game",
+      "biaya_diajukan": 1500000,
+      "keputusan": "tolak",
+      "nominal_disetujui": 0,
+      "catatan_wd": "ormawa cari sponsor",
+      "rekomendasi_keputusan_staff": "tolak",
+      "rekomendasi_nominal_staff": 0,
+      "catatan_staff_item": "ormawa cari sponsor",
+      "urutan": 3,
+      "id": 8
+    },
+    {
+      "proposal_id": 3,
+      "komponen": "pemateri",
+      "keterangan": "3 pembicara",
+      "biaya_diajukan": 4000000,
+      "keputusan": "setuju",
+      "nominal_disetujui": 4000000,
+      "catatan_wd": "lanjut",
+      "rekomendasi_keputusan_staff": "setuju",
+      "rekomendasi_nominal_staff": 4000000,
+      "catatan_staff_item": "lanjut",
+      "urutan": 4,
+      "id": 9
     }
   ],
   "notaBelanja": [
@@ -135,6 +278,54 @@
       "uploaded_at": "2026-12-11T07:27:06.064Z",
       "verified_at": "2026-12-11T07:27:37.677Z",
       "id": 2
+    },
+    {
+      "proposal_id": 2,
+      "komponen": "Konsumsi",
+      "file_pdf": "/uploads/nota/1796993548903_laporan-serapan-semester-ganjil-2026.pdf",
+      "nama_file_asli": "laporan-serapan-semester-ganjil-2026.pdf",
+      "nominal_nota": 900000,
+      "status": "terverifikasi",
+      "catatan_staff": null,
+      "uploaded_at": "2026-12-11T12:52:28.964Z",
+      "verified_at": "2026-12-11T12:53:04.727Z",
+      "id": 3
+    },
+    {
+      "proposal_id": 2,
+      "komponen": "pemateri",
+      "file_pdf": "/uploads/nota/1796993548948_laporan-serapan-semester-ganjil-2026.pdf",
+      "nama_file_asli": "laporan-serapan-semester-ganjil-2026.pdf",
+      "nominal_nota": 2000000,
+      "status": "terverifikasi",
+      "catatan_staff": null,
+      "uploaded_at": "2026-12-11T12:52:28.964Z",
+      "verified_at": "2026-12-11T12:53:04.727Z",
+      "id": 4
+    },
+    {
+      "proposal_id": 3,
+      "komponen": "gedung",
+      "file_pdf": "/uploads/nota/1796997061317_laporan-serapan-semester-ganjil-2026.pdf",
+      "nama_file_asli": "laporan-serapan-semester-ganjil-2026.pdf",
+      "nominal_nota": 1000000,
+      "status": "terverifikasi",
+      "catatan_staff": null,
+      "uploaded_at": "2026-12-11T13:51:01.401Z",
+      "verified_at": "2026-12-11T13:53:11.146Z",
+      "id": 5
+    },
+    {
+      "proposal_id": 3,
+      "komponen": "pemateri",
+      "file_pdf": "/uploads/nota/1796997061391_laporan-serapan-semester-ganjil-2026.pdf",
+      "nama_file_asli": "laporan-serapan-semester-ganjil-2026.pdf",
+      "nominal_nota": 4000000,
+      "status": "terverifikasi",
+      "catatan_staff": null,
+      "uploaded_at": "2026-12-11T13:51:01.401Z",
+      "verified_at": "2026-12-11T13:53:11.146Z",
+      "id": 6
     }
   ],
   "auditLogs": [
@@ -302,6 +493,203 @@
       "catatan": null,
       "created_at": "2026-12-11T09:53:34.207Z",
       "id": 15
+    },
+    {
+      "proposal_id": null,
+      "user_id": 3,
+      "pengguna_label": "Pengurus Ormawa",
+      "role_pengguna": "ormawa",
+      "aktivitas": "PASSWORD_AUDIT: Meminta OTP reset kata sandi (bemfti@ormawa.ac.id)",
+      "tahap": "Sistem",
+      "catatan": null,
+      "created_at": "2026-12-11T12:21:29.135Z",
+      "id": 16
+    },
+    {
+      "proposal_id": null,
+      "user_id": 3,
+      "pengguna_label": "Ahmad Fauzan (Pengurus Ormawa)",
+      "role_pengguna": "ormawa",
+      "aktivitas": "PASSWORD_AUDIT: Pengguna mereset kata sandi lewat OTP (bemfti@ormawa.ac.id)",
+      "tahap": "Sistem",
+      "catatan": null,
+      "created_at": "2026-12-11T12:22:11.168Z",
+      "id": 17
+    },
+    {
+      "proposal_id": 2,
+      "user_id": 3,
+      "pengguna_label": "Pengurus Ormawa",
+      "role_pengguna": "ormawa",
+      "aktivitas": "Mengajukan proposal Seminar",
+      "tahap": "Pengajuan",
+      "catatan": null,
+      "created_at": "2026-12-11T12:28:11.873Z",
+      "id": 18
+    },
+    {
+      "proposal_id": 2,
+      "user_id": 2,
+      "pengguna_label": "Staff Keuangan",
+      "role_pengguna": "staff_keuangan",
+      "aktivitas": "Meminta revisi proposal Seminar",
+      "tahap": "Verifikasi",
+      "catatan": "periksa kembali untuk kelengkapannya!",
+      "created_at": "2026-12-11T12:36:22.773Z",
+      "id": 19
+    },
+    {
+      "proposal_id": 2,
+      "user_id": 3,
+      "pengguna_label": "Pengurus Ormawa",
+      "role_pengguna": "ormawa",
+      "aktivitas": "Mengajukan ulang proposal Seminar setelah revisi",
+      "tahap": "Pengajuan",
+      "catatan": null,
+      "created_at": "2026-12-11T12:37:57.375Z",
+      "id": 20
+    },
+    {
+      "proposal_id": 2,
+      "user_id": 2,
+      "pengguna_label": "Staff Keuangan",
+      "role_pengguna": "staff_keuangan",
+      "aktivitas": "Memverifikasi proposal Seminar",
+      "tahap": "Verifikasi",
+      "catatan": null,
+      "created_at": "2026-12-11T12:41:43.981Z",
+      "id": 21
+    },
+    {
+      "id": 22,
+      "proposal_id": 2,
+      "user_id": 1,
+      "pengguna_label": "Wakil Dekan",
+      "role_pengguna": "wakil_dekan",
+      "aktivitas": "Menyetujui sebagian proposal Seminar",
+      "tahap": "Validasi",
+      "created_at": "2026-12-11T12:47:20.401Z",
+      "catatan": null
+    },
+    {
+      "proposal_id": 2,
+      "user_id": 3,
+      "pengguna_label": "Pengurus Ormawa",
+      "role_pengguna": "ormawa",
+      "aktivitas": "Mengunggah nota belanja Seminar (2 dokumen)",
+      "tahap": "Nota",
+      "catatan": null,
+      "created_at": "2026-12-11T12:50:45.292Z",
+      "id": 23
+    },
+    {
+      "proposal_id": 2,
+      "user_id": 2,
+      "pengguna_label": "Staff Keuangan",
+      "role_pengguna": "staff_keuangan",
+      "aktivitas": "Meminta revisi nota belanja Seminar",
+      "tahap": "Nota",
+      "catatan": "tolong dicek ulang",
+      "created_at": "2026-12-11T12:51:32.453Z",
+      "id": 24
+    },
+    {
+      "proposal_id": 2,
+      "user_id": 3,
+      "pengguna_label": "Pengurus Ormawa",
+      "role_pengguna": "ormawa",
+      "aktivitas": "Mengunggah nota belanja Seminar (2 dokumen)",
+      "tahap": "Nota",
+      "catatan": null,
+      "created_at": "2026-12-11T12:52:28.977Z",
+      "id": 25
+    },
+    {
+      "proposal_id": 2,
+      "user_id": 2,
+      "pengguna_label": "Staff Keuangan",
+      "role_pengguna": "staff_keuangan",
+      "aktivitas": "Memverifikasi nota belanja Seminar",
+      "tahap": "Nota",
+      "catatan": null,
+      "created_at": "2026-12-11T12:53:04.733Z",
+      "id": 26
+    },
+    {
+      "proposal_id": 3,
+      "user_id": 3,
+      "pengguna_label": "Pengurus Ormawa",
+      "role_pengguna": "ormawa",
+      "aktivitas": "Mengajukan proposal BAKTI FTI",
+      "tahap": "Pengajuan",
+      "catatan": null,
+      "created_at": "2026-12-11T13:28:51.031Z",
+      "id": 27
+    },
+    {
+      "proposal_id": 3,
+      "user_id": 2,
+      "pengguna_label": "Staff Keuangan",
+      "role_pengguna": "staff_keuangan",
+      "aktivitas": "Memverifikasi proposal BAKTI FTI",
+      "tahap": "Verifikasi",
+      "catatan": null,
+      "created_at": "2026-12-11T13:42:17.005Z",
+      "id": 28
+    },
+    {
+      "id": 29,
+      "proposal_id": 3,
+      "user_id": 1,
+      "pengguna_label": "Wakil Dekan",
+      "role_pengguna": "wakil_dekan",
+      "aktivitas": "Menyetujui sebagian proposal BAKTI FTI",
+      "tahap": "Validasi",
+      "created_at": "2026-12-11T13:48:04.793Z"
+    },
+    {
+      "proposal_id": 3,
+      "user_id": 3,
+      "pengguna_label": "Pengurus Ormawa",
+      "role_pengguna": "ormawa",
+      "aktivitas": "Mengunggah nota belanja BAKTI FTI (2 dokumen)",
+      "tahap": "Nota",
+      "catatan": null,
+      "created_at": "2026-12-11T13:51:01.417Z",
+      "id": 30
+    },
+    {
+      "proposal_id": 3,
+      "user_id": 2,
+      "pengguna_label": "Staff Keuangan",
+      "role_pengguna": "staff_keuangan",
+      "aktivitas": "Memverifikasi nota belanja BAKTI FTI",
+      "tahap": "Nota",
+      "catatan": null,
+      "created_at": "2026-12-11T13:53:11.153Z",
+      "id": 31
+    },
+    {
+      "proposal_id": null,
+      "user_id": 3,
+      "pengguna_label": "Pengurus Ormawa",
+      "role_pengguna": "ormawa",
+      "aktivitas": "PASSWORD_AUDIT: Meminta OTP reset kata sandi (bemfti@ormawa.ac.id)",
+      "tahap": "Sistem",
+      "catatan": null,
+      "created_at": "2026-12-11T13:53:49.277Z",
+      "id": 32
+    },
+    {
+      "proposal_id": null,
+      "user_id": 3,
+      "pengguna_label": "Ahmad Fauzan (Pengurus Ormawa)",
+      "role_pengguna": "ormawa",
+      "aktivitas": "PASSWORD_AUDIT: Pengguna mereset kata sandi lewat OTP (bemfti@ormawa.ac.id)",
+      "tahap": "Sistem",
+      "catatan": null,
+      "created_at": "2026-12-11T13:54:53.129Z",
+      "id": 33
     }
   ],
   "notifications": [
@@ -352,7 +740,7 @@
       "ormawa_id": 1,
       "proposal_id": 1,
       "pesan": "Proposal LKMM-TD telah disetujui sebagian oleh Wakil Dekan (Total disetujui: Rp. 2.400.000).",
-      "is_read": 0,
+      "is_read": 1,
       "created_at": "2026-12-11T07:19:12.106Z"
     },
     {
@@ -381,7 +769,7 @@
       "ormawa_id": 1,
       "proposal_id": 1,
       "pesan": "Nota belanja LKMM-TD perlu direvisi: woilah nggak sesuai",
-      "is_read": 0,
+      "is_read": 1,
       "created_at": "2026-12-11T07:26:07.655Z",
       "id": 8
     },
@@ -401,7 +789,7 @@
       "ormawa_id": 1,
       "proposal_id": 1,
       "pesan": "Nota belanja LKMM-TD telah diverifikasi Staff Keuangan.",
-      "is_read": 0,
+      "is_read": 1,
       "created_at": "2026-12-11T07:27:37.690Z",
       "id": 10
     },
@@ -411,7 +799,7 @@
       "ormawa_id": null,
       "proposal_id": null,
       "pesan": "Pengumuman Admin: Kebijakan pengajuan proposal berubah terhitung dari tanggal 12 desember 2026",
-      "is_read": 0,
+      "is_read": 1,
       "created_at": "2026-12-11T07:38:15.236Z",
       "id": 11
     },
@@ -424,11 +812,211 @@
       "is_read": 1,
       "created_at": "2026-12-11T09:52:28.319Z",
       "id": 12
+    },
+    {
+      "user_id": null,
+      "role_target": "admin",
+      "ormawa_id": null,
+      "proposal_id": null,
+      "pesan": "Permintaan reset kata sandi dari Ahmad Fauzan (2111521001, Pengurus Ormawa).",
+      "is_read": 1,
+      "created_at": "2026-12-11T12:21:29.132Z",
+      "id": 13
+    },
+    {
+      "user_id": null,
+      "role_target": "staff_keuangan",
+      "ormawa_id": null,
+      "proposal_id": 2,
+      "pesan": "Proposal Seminar dari BEM FTI menunggu verifikasi Anda.",
+      "is_read": 0,
+      "created_at": "2026-12-11T12:28:11.876Z",
+      "id": 14
+    },
+    {
+      "user_id": null,
+      "role_target": "ormawa",
+      "ormawa_id": 1,
+      "proposal_id": 2,
+      "pesan": "Proposal Seminar perlu direvisi oleh Staff Keuangan: periksa kembali untuk kelengkapannya!",
+      "is_read": 1,
+      "created_at": "2026-12-11T12:36:22.778Z",
+      "id": 15
+    },
+    {
+      "user_id": null,
+      "role_target": "staff_keuangan",
+      "ormawa_id": null,
+      "proposal_id": 2,
+      "pesan": "Proposal Seminar dari BEM FTI diajukan ulang dan menunggu verifikasi Anda.",
+      "is_read": 0,
+      "created_at": "2026-12-11T12:37:57.378Z",
+      "id": 16
+    },
+    {
+      "user_id": null,
+      "role_target": "wakil_dekan",
+      "ormawa_id": null,
+      "proposal_id": 2,
+      "pesan": "Proposal Seminar dari BEM FTI telah diverifikasi Staff Keuangan dan menunggu validasi Anda.",
+      "is_read": 0,
+      "created_at": "2026-12-11T12:41:43.988Z",
+      "id": 17
+    },
+    {
+      "user_id": null,
+      "role_target": "ormawa",
+      "ormawa_id": 1,
+      "proposal_id": 2,
+      "pesan": "Proposal Seminar telah diverifikasi Staff Keuangan dan diteruskan ke Wakil Dekan.",
+      "is_read": 1,
+      "created_at": "2026-12-11T12:41:43.991Z",
+      "id": 18
+    },
+    {
+      "id": 19,
+      "user_id": null,
+      "role_target": "ormawa",
+      "ormawa_id": 1,
+      "proposal_id": 2,
+      "pesan": "Proposal Seminar telah disetujui sebagian oleh Wakil Dekan (Total disetujui: Rp. 3.000.000).",
+      "is_read": 1,
+      "created_at": "2026-12-11T12:47:20.401Z"
+    },
+    {
+      "id": 20,
+      "user_id": 2,
+      "role_target": "staff_keuangan",
+      "ormawa_id": null,
+      "proposal_id": 2,
+      "pesan": "Validasi RAB Seminar selesai dengan status disetujui sebagian.",
+      "is_read": 0,
+      "created_at": "2026-12-11T12:47:20.401Z"
+    },
+    {
+      "user_id": null,
+      "role_target": "staff_keuangan",
+      "ormawa_id": null,
+      "proposal_id": 2,
+      "pesan": "Nota belanja Seminar dari BEM FTI menunggu verifikasi Anda.",
+      "is_read": 0,
+      "created_at": "2026-12-11T12:50:45.295Z",
+      "id": 21
+    },
+    {
+      "user_id": null,
+      "role_target": "ormawa",
+      "ormawa_id": 1,
+      "proposal_id": 2,
+      "pesan": "Nota belanja Seminar perlu direvisi: tolong dicek ulang",
+      "is_read": 1,
+      "created_at": "2026-12-11T12:51:32.456Z",
+      "id": 22
+    },
+    {
+      "user_id": null,
+      "role_target": "staff_keuangan",
+      "ormawa_id": null,
+      "proposal_id": 2,
+      "pesan": "Nota belanja Seminar dari BEM FTI menunggu verifikasi Anda.",
+      "is_read": 0,
+      "created_at": "2026-12-11T12:52:28.980Z",
+      "id": 23
+    },
+    {
+      "user_id": null,
+      "role_target": "ormawa",
+      "ormawa_id": 1,
+      "proposal_id": 2,
+      "pesan": "Nota belanja Seminar telah diverifikasi Staff Keuangan.",
+      "is_read": 1,
+      "created_at": "2026-12-11T12:53:04.740Z",
+      "id": 24
+    },
+    {
+      "user_id": null,
+      "role_target": "staff_keuangan",
+      "ormawa_id": null,
+      "proposal_id": 3,
+      "pesan": "Proposal BAKTI FTI dari BEM FTI menunggu verifikasi Anda.",
+      "is_read": 0,
+      "created_at": "2026-12-11T13:28:51.034Z",
+      "id": 25
+    },
+    {
+      "user_id": null,
+      "role_target": "wakil_dekan",
+      "ormawa_id": null,
+      "proposal_id": 3,
+      "pesan": "Proposal BAKTI FTI dari BEM FTI telah diverifikasi Staff Keuangan dan menunggu validasi Anda.",
+      "is_read": 0,
+      "created_at": "2026-12-11T13:42:17.009Z",
+      "id": 26
+    },
+    {
+      "user_id": null,
+      "role_target": "ormawa",
+      "ormawa_id": 1,
+      "proposal_id": 3,
+      "pesan": "Proposal BAKTI FTI telah diverifikasi Staff Keuangan dan diteruskan ke Wakil Dekan.",
+      "is_read": 0,
+      "created_at": "2026-12-11T13:42:17.013Z",
+      "id": 27
+    },
+    {
+      "id": 28,
+      "user_id": null,
+      "role_target": "ormawa",
+      "ormawa_id": 1,
+      "proposal_id": 3,
+      "pesan": "Proposal BAKTI FTI telah disetujui sebagian oleh Wakil Dekan (Total disetujui: Rp. 5.000.000).",
+      "is_read": 0,
+      "created_at": "2026-12-11T13:48:04.793Z"
+    },
+    {
+      "id": 29,
+      "user_id": 2,
+      "role_target": "staff_keuangan",
+      "ormawa_id": null,
+      "proposal_id": 3,
+      "pesan": "Validasi RAB BAKTI FTI selesai dengan status disetujui sebagian.",
+      "is_read": 0,
+      "created_at": "2026-12-11T13:48:04.793Z"
+    },
+    {
+      "user_id": null,
+      "role_target": "staff_keuangan",
+      "ormawa_id": null,
+      "proposal_id": 3,
+      "pesan": "Nota belanja BAKTI FTI dari BEM FTI menunggu verifikasi Anda.",
+      "is_read": 0,
+      "created_at": "2026-12-11T13:51:01.421Z",
+      "id": 30
+    },
+    {
+      "user_id": null,
+      "role_target": "ormawa",
+      "ormawa_id": 1,
+      "proposal_id": 3,
+      "pesan": "Nota belanja BAKTI FTI telah diverifikasi Staff Keuangan.",
+      "is_read": 0,
+      "created_at": "2026-12-11T13:53:11.157Z",
+      "id": 31
+    },
+    {
+      "user_id": null,
+      "role_target": "admin",
+      "ormawa_id": null,
+      "proposal_id": null,
+      "pesan": "Permintaan reset kata sandi dari Ahmad Fauzan (2111521001, Pengurus Ormawa).",
+      "is_read": 1,
+      "created_at": "2026-12-11T13:53:49.273Z",
+      "id": 32
     }
   ],
   "settings": {
     "nota_deadline_days": "14",
     "auto_reminder_enabled": "true",
-    "last_reminder_run_at": "2026-12-11T09:50:42.559Z"
+    "last_reminder_run_at": "2026-12-11T13:22:27.133Z"
   }
 }

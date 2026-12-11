@@ -3,8 +3,8 @@
   const p = detail.proposal;
   const pending = detail.isEditable;
   const meta = pending
-    ? { chipClass: 'chip-warning', label: 'Nota menunggu verifikasi' }
-    : fmt.getNotaStatusMeta(detail.status);
+    ? { chipClass: 'chip-warning', label: 'Nota perlu verifikasi' }
+    : fmt.getNotaStatusMeta(detail.status, 'staff_keuangan');
 %>
 
 <div class="app-shell">

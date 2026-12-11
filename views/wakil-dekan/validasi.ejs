@@ -151,7 +151,7 @@
                     <input
                       type="text"
                       class="rab-input note-input"
-                      value="<%= item.catatan_wd || '' %>"
+                      value="<%= item.catatan_wd || item.catatan_staff_item || '' %>"
                       placeholder="Catatan (wajib jika menolak)..."
                       <%= editable ? '' : 'readonly' %>
                     />

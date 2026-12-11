@@ -43,7 +43,7 @@
         <div class="stat-card-value"><%= stats.total %></div>
       </a>
       <a href="/staff-keuangan/nota?status=menunggu" class="stat-card">
-        <div class="stat-card-label">Menunggu Verifikasi</div>
+        <div class="stat-card-label">Perlu Verifikasi</div>
         <div class="stat-card-value"><%= stats.menunggu %></div>
       </a>
       <a href="/staff-keuangan/nota?status=terverifikasi" class="stat-card">
@@ -70,7 +70,7 @@
 
         <select name="status" class="filter-select" onchange="this.form.submit()">
           <option value="all" <%= filters.status === 'all' ? 'selected' : '' %>>Semua Status</option>
-          <option value="menunggu" <%= filters.status === 'menunggu' ? 'selected' : '' %>>Menunggu verifikasi</option>
+          <option value="menunggu" <%= filters.status === 'menunggu' ? 'selected' : '' %>>Perlu verifikasi</option>
           <option value="terverifikasi" <%= filters.status === 'terverifikasi' ? 'selected' : '' %>>Terverifikasi</option>
           <option value="revisi" <%= filters.status === 'revisi' ? 'selected' : '' %>>Perlu Revisi</option>
           <option value="ditolak" <%= filters.status === 'ditolak' ? 'selected' : '' %>>Ditolak</option>
@@ -119,7 +119,7 @@
                 </td>
               </tr>
             <% } else { result.rows.forEach(function(n) {
-                 const meta = fmt.getNotaStatusMeta(n.status);
+                 const meta = fmt.getNotaStatusMeta(n.status, 'staff_keuangan');
                  const pending = n.status === 'menunggu';
             %>
               <tr>

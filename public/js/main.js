@@ -326,6 +326,22 @@
     }
   }
 
+  // Verifikasi Staff Keuangan: pilih "Setuju Sebagian" -> nominal otomatis separuh dari yang diajukan
+  // (tetap bisa diedit); pilih "Setuju" -> nominal kembali ke nilai penuh.
+  document.querySelectorAll('tr[data-rec-row]').forEach((row) => {
+    const select = row.querySelector('.rec-select');
+    const nominalEl = row.querySelector('.rec-nominal');
+    if (!select || !nominalEl || select.disabled || nominalEl.readOnly) return;
+    const diajukan = Number(row.getAttribute('data-biaya-diajukan')) || 0;
+    select.addEventListener('change', () => {
+      if (select.value === 'setuju_sebagian') {
+        nominalEl.value = formatThousands(String(Math.floor(diajukan / 2)));
+      } else if (select.value === 'setuju') {
+        nominalEl.value = formatThousands(String(diajukan));
+      }
+    });
+  });
+
   // Validasi RAB interactive form
   const validasiForm = document.getElementById('validasiRabForm');
   if (validasiForm) {
@@ -403,9 +419,6 @@
         const item = items.find((i) => i.id === id);
         if (!item || item.keputusan === 'pending') {
           return `Silakan pilih Setujui atau Tolak untuk komponen "${name}".`;
-        }
-        if (item.keputusan === 'setuju' && item.nominal_disetujui < diajukan && !item.catatan_wd) {
-          return `Tambahkan catatan untuk persetujuan "${name}" (nominal berbeda dari yang diajukan).`;
         }
         if (item.keputusan === 'tolak' && !item.catatan_wd) {
           return `Tambahkan catatan alasan penolakan untuk "${name}".`;
