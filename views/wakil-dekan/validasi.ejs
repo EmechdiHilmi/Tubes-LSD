@@ -128,7 +128,7 @@
                         type="button"
                         class="decision-btn <%= choice === 'setuju' ? 'active' : '' %>"
                         data-choice="setuju"
-                        <% if (!canApprove) { %>title="Staff Keuangan tidak merekomendasikan dana untuk komponen ini"<% } %>
+                        title="<%= !canApprove ? 'Staff Keuangan tidak merekomendasikan dana untuk komponen ini' : '' %>"
                         <%= editable && canApprove ? '' : 'disabled' %>
                       >Setujui</button>
                       <button

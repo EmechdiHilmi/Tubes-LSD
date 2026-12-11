@@ -320,8 +320,9 @@
       }
     });
 
-    if (window.__autoOpenNotaProposalId) {
-      const target = document.querySelector(`.btn-open-nota-modal[data-proposal-id="${window.__autoOpenNotaProposalId}"]`);
+    const autoOpenId = notaForm.getAttribute('data-auto-open-proposal-id') || window.__autoOpenNotaProposalId;
+    if (autoOpenId) {
+      const target = document.querySelector(`.btn-open-nota-modal[data-proposal-id="${autoOpenId}"]`);
       if (target) openNotaModal(target);
     }
   }
