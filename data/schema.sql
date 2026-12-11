@@ -72,6 +72,9 @@ CREATE TABLE IF NOT EXISTS rab_items (
   keputusan ENUM('pending', 'setuju', 'setuju_sebagian', 'tolak') NOT NULL DEFAULT 'pending',
   nominal_disetujui BIGINT NOT NULL DEFAULT 0,
   catatan_wd TEXT NULL,
+  rekomendasi_keputusan_staff VARCHAR(24) NOT NULL DEFAULT 'pending',
+  rekomendasi_nominal_staff BIGINT NOT NULL DEFAULT 0,
+  catatan_staff_item TEXT NULL,
   urutan INT NOT NULL DEFAULT 1,
   CONSTRAINT fk_rab_proposal FOREIGN KEY (proposal_id) REFERENCES proposals(id) ON DELETE CASCADE
 );

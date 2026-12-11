@@ -26,7 +26,7 @@
       "password_hash": "$2b$10$5SCIqpPb3Nl4u9nTSy.u6Om0PGT2z6emzhdZW1/JdYslXDgy5Lsjy",
       "role": "staff_keuangan",
       "ormawa_id": null,
-      "avatar_initials": "SK",
+      "avatar_initials": "SR",
       "is_active": 1
     },
     {
@@ -34,7 +34,7 @@
       "nama": "Ahmad Fauzan",
       "email": "bemfti@ormawa.ac.id",
       "identifier": "2111521001",
-      "password_hash": "$2b$10$5SCIqpPb3Nl4u9nTSy.u6Om0PGT2z6emzhdZW1/JdYslXDgy5Lsjy",
+      "password_hash": "$2b$10$UIIhk.rR/s8ixlRhp6Ff0uIJwmqsXAMni4LEOKDzZkNfcUD4CxCk.",
       "role": "ormawa",
       "ormawa_id": 1,
       "avatar_initials": "AF",
@@ -52,14 +52,344 @@
       "is_active": 1
     }
   ],
-  "proposals": [],
-  "rabItems": [],
-  "notaBelanja": [],
-  "auditLogs": [],
-  "notifications": [],
+  "proposals": [
+    {
+      "kode": "LKMM-TD",
+      "nama_kegiatan": "LKMM Tingkat Dasar",
+      "deskripsi": "Pelatihan kepemimpinan tingkat dasar",
+      "tanggal_pelaksanaan": "2026-12-31",
+      "periode": "Semester Ganjil 2026",
+      "dokumen_pdf": "/uploads/proposals/1796972845448_laporan-serapan-semester-ganjil-2026.pdf",
+      "dokumen_nama_asli": "laporan-serapan-semester-ganjil-2026.pdf",
+      "total_diajukan": 2900000,
+      "status": "disetujui_sebagian",
+      "ormawa_id": 1,
+      "pengaju_id": 3,
+      "tanggal_pengajuan": "2026-12-11",
+      "catatan_staff": "hanya sebagian ini kami setujui",
+      "verified_by": 2,
+      "verified_at": "2026-12-11T07:14:38.650Z",
+      "validated_by": 1,
+      "draft_saved_at": "2026-12-11T07:18:31.975Z",
+      "finalized_at": "2026-12-11T07:19:12.106Z",
+      "total_disetujui": 2400000,
+      "id": 1,
+      "last_reminded_at": null
+    }
+  ],
+  "rabItems": [
+    {
+      "proposal_id": 1,
+      "komponen": "Konsumsi",
+      "keterangan": "2 hari",
+      "biaya_diajukan": 2000000,
+      "keputusan": "setuju_sebagian",
+      "nominal_disetujui": 1500000,
+      "catatan_wd": "tolong sopnsor saja",
+      "rekomendasi_keputusan_staff": "setuju_sebagian",
+      "rekomendasi_nominal_staff": 1500000,
+      "catatan_staff_item": "tolong cari saja sponsornya",
+      "urutan": 1,
+      "id": 1
+    },
+    {
+      "proposal_id": 1,
+      "komponen": "gedung seminar E",
+      "keterangan": "2 hari",
+      "biaya_diajukan": 900000,
+      "keputusan": "setuju",
+      "nominal_disetujui": 900000,
+      "catatan_wd": "-",
+      "rekomendasi_keputusan_staff": "setuju",
+      "rekomendasi_nominal_staff": 900000,
+      "catatan_staff_item": "",
+      "urutan": 2,
+      "id": 2
+    }
+  ],
+  "notaBelanja": [
+    {
+      "proposal_id": 1,
+      "komponen": "Konsumsi",
+      "file_pdf": "/uploads/nota/1796974026034_laporan-serapan-semester-ganjil-2026.pdf",
+      "nama_file_asli": "laporan-serapan-semester-ganjil-2026.pdf",
+      "nominal_nota": 1500000,
+      "status": "terverifikasi",
+      "catatan_staff": null,
+      "uploaded_at": "2026-12-11T07:27:06.064Z",
+      "verified_at": "2026-12-11T07:27:37.677Z",
+      "id": 1
+    },
+    {
+      "proposal_id": 1,
+      "komponen": "gedung seminar E",
+      "file_pdf": "/uploads/nota/1796974026036_laporan-serapan-semester-ganjil-2026.pdf",
+      "nama_file_asli": "laporan-serapan-semester-ganjil-2026.pdf",
+      "nominal_nota": 900000,
+      "status": "terverifikasi",
+      "catatan_staff": null,
+      "uploaded_at": "2026-12-11T07:27:06.064Z",
+      "verified_at": "2026-12-11T07:27:37.677Z",
+      "id": 2
+    }
+  ],
+  "auditLogs": [
+    {
+      "proposal_id": null,
+      "user_id": 3,
+      "pengguna_label": "Pengurus Ormawa",
+      "role_pengguna": "ormawa",
+      "aktivitas": "PASSWORD_AUDIT: Meminta reset kata sandi (bemfti@ormawa.ac.id)",
+      "tahap": "Sistem",
+      "catatan": null,
+      "created_at": "2026-12-11T05:18:12.031Z",
+      "id": 1
+    },
+    {
+      "proposal_id": null,
+      "user_id": 3,
+      "pengguna_label": "Ahmad Fauzan (Pengurus Ormawa)",
+      "role_pengguna": "ormawa",
+      "aktivitas": "PASSWORD_AUDIT: Pengguna mengubah kata sandi akun sendiri (bemfti@ormawa.ac.id)",
+      "tahap": "Sistem",
+      "catatan": null,
+      "created_at": "2026-12-11T06:58:42.891Z",
+      "id": 2
+    },
+    {
+      "proposal_id": 1,
+      "user_id": 3,
+      "pengguna_label": "Pengurus Ormawa",
+      "role_pengguna": "ormawa",
+      "aktivitas": "Mengajukan proposal LKMM-TD",
+      "tahap": "Pengajuan",
+      "catatan": null,
+      "created_at": "2026-12-11T07:07:38.389Z",
+      "id": 3
+    },
+    {
+      "proposal_id": 1,
+      "user_id": 2,
+      "pengguna_label": "Staff Keuangan",
+      "role_pengguna": "staff_keuangan",
+      "aktivitas": "Memverifikasi proposal LKMM-TD",
+      "tahap": "Verifikasi",
+      "catatan": "hanya sebagian ini kami setujui",
+      "created_at": "2026-12-11T07:14:38.654Z",
+      "id": 4
+    },
+    {
+      "id": 5,
+      "proposal_id": 1,
+      "user_id": 1,
+      "pengguna_label": "Wakil Dekan",
+      "role_pengguna": "wakil_dekan",
+      "aktivitas": "Menyimpan draft keputusan LKMM-TD",
+      "tahap": "Validasi",
+      "created_at": "2026-12-11T07:18:28.054Z"
+    },
+    {
+      "id": 6,
+      "proposal_id": 1,
+      "user_id": 1,
+      "pengguna_label": "Wakil Dekan",
+      "role_pengguna": "wakil_dekan",
+      "aktivitas": "Menyimpan draft keputusan LKMM-TD",
+      "tahap": "Validasi",
+      "created_at": "2026-12-11T07:18:31.975Z"
+    },
+    {
+      "id": 7,
+      "proposal_id": 1,
+      "user_id": 1,
+      "pengguna_label": "Wakil Dekan",
+      "role_pengguna": "wakil_dekan",
+      "aktivitas": "Menyetujui sebagian proposal LKMM-TD",
+      "tahap": "Validasi",
+      "created_at": "2026-12-11T07:19:12.106Z"
+    },
+    {
+      "proposal_id": 1,
+      "user_id": 3,
+      "pengguna_label": "Pengurus Ormawa",
+      "role_pengguna": "ormawa",
+      "aktivitas": "Mengunggah nota belanja LKMM-TD (1 dokumen)",
+      "tahap": "Nota",
+      "catatan": null,
+      "created_at": "2026-12-11T07:23:09.158Z",
+      "id": 8
+    },
+    {
+      "proposal_id": 1,
+      "user_id": 2,
+      "pengguna_label": "Staff Keuangan",
+      "role_pengguna": "staff_keuangan",
+      "aktivitas": "Meminta revisi nota belanja LKMM-TD",
+      "tahap": "Nota",
+      "catatan": "woilah nggak sesuai",
+      "created_at": "2026-12-11T07:26:07.652Z",
+      "id": 9
+    },
+    {
+      "proposal_id": 1,
+      "user_id": 3,
+      "pengguna_label": "Pengurus Ormawa",
+      "role_pengguna": "ormawa",
+      "aktivitas": "Mengunggah nota belanja LKMM-TD (2 dokumen)",
+      "tahap": "Nota",
+      "catatan": null,
+      "created_at": "2026-12-11T07:27:06.073Z",
+      "id": 10
+    },
+    {
+      "proposal_id": 1,
+      "user_id": 2,
+      "pengguna_label": "Staff Keuangan",
+      "role_pengguna": "staff_keuangan",
+      "aktivitas": "Memverifikasi nota belanja LKMM-TD",
+      "tahap": "Nota",
+      "catatan": null,
+      "created_at": "2026-12-11T07:27:37.684Z",
+      "id": 11
+    },
+    {
+      "proposal_id": null,
+      "user_id": 4,
+      "pengguna_label": "Administrator (Admin)",
+      "role_pengguna": "admin",
+      "aktivitas": "Mengubah data akun Siti Rahmawati, S.E.",
+      "tahap": "Sistem",
+      "catatan": null,
+      "created_at": "2026-12-11T07:33:04.699Z",
+      "id": 12
+    },
+    {
+      "proposal_id": null,
+      "user_id": 4,
+      "pengguna_label": "Administrator (Admin)",
+      "role_pengguna": "admin",
+      "aktivitas": "Mengirim pengumuman ke seluruh ormawa: \"Kebijakan pengajuan proposal berubah terhitung dari tanggal 12 desember 2026\"",
+      "tahap": "Sistem",
+      "catatan": null,
+      "created_at": "2026-12-11T07:38:15.239Z",
+      "id": 13
+    }
+  ],
+  "notifications": [
+    {
+      "user_id": null,
+      "role_target": "admin",
+      "ormawa_id": null,
+      "proposal_id": null,
+      "pesan": "Permintaan reset kata sandi dari Ahmad Fauzan (2111521001, Pengurus Ormawa).",
+      "is_read": 1,
+      "created_at": "2026-12-11T05:18:12.023Z",
+      "id": 1
+    },
+    {
+      "user_id": null,
+      "role_target": "staff_keuangan",
+      "ormawa_id": null,
+      "proposal_id": 1,
+      "pesan": "Proposal LKMM-TD dari BEM FTI menunggu verifikasi Anda.",
+      "is_read": 1,
+      "created_at": "2026-12-11T07:07:38.391Z",
+      "id": 2
+    },
+    {
+      "user_id": null,
+      "role_target": "wakil_dekan",
+      "ormawa_id": null,
+      "proposal_id": 1,
+      "pesan": "Proposal LKMM-TD dari BEM FTI telah diverifikasi Staff Keuangan dan menunggu validasi Anda.",
+      "is_read": 1,
+      "created_at": "2026-12-11T07:14:38.657Z",
+      "id": 3
+    },
+    {
+      "user_id": null,
+      "role_target": "ormawa",
+      "ormawa_id": 1,
+      "proposal_id": 1,
+      "pesan": "Proposal LKMM-TD telah diverifikasi Staff Keuangan dan diteruskan ke Wakil Dekan.",
+      "is_read": 1,
+      "created_at": "2026-12-11T07:14:38.661Z",
+      "id": 4
+    },
+    {
+      "id": 5,
+      "user_id": null,
+      "role_target": "ormawa",
+      "ormawa_id": 1,
+      "proposal_id": 1,
+      "pesan": "Proposal LKMM-TD telah disetujui sebagian oleh Wakil Dekan (Total disetujui: Rp. 2.400.000).",
+      "is_read": 0,
+      "created_at": "2026-12-11T07:19:12.106Z"
+    },
+    {
+      "id": 6,
+      "user_id": 2,
+      "role_target": "staff_keuangan",
+      "ormawa_id": null,
+      "proposal_id": 1,
+      "pesan": "Validasi RAB LKMM-TD selesai dengan status disetujui sebagian.",
+      "is_read": 1,
+      "created_at": "2026-12-11T07:19:12.106Z"
+    },
+    {
+      "user_id": null,
+      "role_target": "staff_keuangan",
+      "ormawa_id": null,
+      "proposal_id": 1,
+      "pesan": "Nota belanja LKMM-TD dari BEM FTI menunggu verifikasi Anda.",
+      "is_read": 1,
+      "created_at": "2026-12-11T07:23:09.162Z",
+      "id": 7
+    },
+    {
+      "user_id": null,
+      "role_target": "ormawa",
+      "ormawa_id": 1,
+      "proposal_id": 1,
+      "pesan": "Nota belanja LKMM-TD perlu direvisi: woilah nggak sesuai",
+      "is_read": 0,
+      "created_at": "2026-12-11T07:26:07.655Z",
+      "id": 8
+    },
+    {
+      "user_id": null,
+      "role_target": "staff_keuangan",
+      "ormawa_id": null,
+      "proposal_id": 1,
+      "pesan": "Nota belanja LKMM-TD dari BEM FTI menunggu verifikasi Anda.",
+      "is_read": 1,
+      "created_at": "2026-12-11T07:27:06.075Z",
+      "id": 9
+    },
+    {
+      "user_id": null,
+      "role_target": "ormawa",
+      "ormawa_id": 1,
+      "proposal_id": 1,
+      "pesan": "Nota belanja LKMM-TD telah diverifikasi Staff Keuangan.",
+      "is_read": 0,
+      "created_at": "2026-12-11T07:27:37.690Z",
+      "id": 10
+    },
+    {
+      "user_id": null,
+      "role_target": "ormawa",
+      "ormawa_id": null,
+      "proposal_id": null,
+      "pesan": "Pengumuman Admin: Kebijakan pengajuan proposal berubah terhitung dari tanggal 12 desember 2026",
+      "is_read": 0,
+      "created_at": "2026-12-11T07:38:15.236Z",
+      "id": 11
+    }
+  ],
   "settings": {
     "nota_deadline_days": "14",
     "auto_reminder_enabled": "true",
-    "last_reminder_run_at": "2026-12-10T03:19:17.857Z"
+    "last_reminder_run_at": "2026-12-11T07:39:49.998Z"
   }
 }

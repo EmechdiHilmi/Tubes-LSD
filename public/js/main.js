@@ -127,7 +127,12 @@
     const fileInput = document.getElementById('dokumen_pdf');
     const fileLabel = document.getElementById('proposalFileLabel');
     const submitField = document.getElementById('submitActionField');
-    const hasExistingDoc = proposalForm.getAttribute('data-has-doc') === 'true';
+    let hasExistingDoc = proposalForm.getAttribute('data-has-doc') === 'true';
+    const removeDocField = document.getElementById('hapusDokumenPdf');
+    const existingDocBox = document.getElementById('existingProposalFile');
+    const removeDocButton = document.getElementById('btnRemoveProposalFile');
+    const clearSelectedFileButton = document.getElementById('btnClearSelectedProposalFile');
+    const defaultFileLabel = fileLabel ? fileLabel.textContent.trim() : '';
 
     function recalcRab() {
       let total = 0;
@@ -164,7 +169,28 @@
 
     if (fileInput && fileLabel) {
       fileInput.addEventListener('change', () => {
-        if (fileInput.files && fileInput.files[0]) fileLabel.textContent = fileInput.files[0].name;
+        if (fileInput.files && fileInput.files[0]) {
+          fileLabel.textContent = fileInput.files[0].name;
+          if (clearSelectedFileButton) clearSelectedFileButton.style.display = 'inline-flex';
+          if (removeDocField) removeDocField.value = '0';
+        }
+      });
+    }
+    if (clearSelectedFileButton) {
+      clearSelectedFileButton.addEventListener('click', () => {
+        if (fileInput) fileInput.value = '';
+        clearSelectedFileButton.style.display = 'none';
+        if (fileLabel) fileLabel.textContent = defaultFileLabel;
+      });
+    }
+    if (removeDocButton) {
+      removeDocButton.addEventListener('click', () => {
+        if (fileInput) fileInput.value = '';
+        if (clearSelectedFileButton) clearSelectedFileButton.style.display = 'none';
+        if (removeDocField) removeDocField.value = '1';
+        hasExistingDoc = false;
+        if (existingDocBox) existingDocBox.remove();
+        if (fileLabel) fileLabel.textContent = 'Dokumen proposal dihapus. Unggah file baru jika ingin mengajukan.';
       });
     }
 
@@ -280,6 +306,29 @@
       if (target) openNotaModal(target);
     }
   }
+
+  // ---------- Rekomendasi Staff Keuangan: pilih Tolak -> nominal otomatis 0 ----------
+  document.querySelectorAll('.staff-rek-row').forEach((row) => {
+    const diajukan = Number(row.getAttribute('data-biaya-diajukan')) || 0;
+    const selectEl = row.querySelector('.staff-rek-select');
+    const nominalEl = row.querySelector('.staff-rek-nominal');
+    if (!selectEl || !nominalEl || selectEl.disabled) return;
+
+    selectEl.addEventListener('change', () => {
+      if (selectEl.value === 'tolak') {
+        nominalEl.value = '0';
+        nominalEl.readOnly = true;
+      } else if (selectEl.value === 'setuju') {
+        nominalEl.readOnly = false;
+        nominalEl.value = nominalEl.hasAttribute('data-currency') ? formatThousands(String(diajukan)) : String(diajukan);
+      } else {
+        nominalEl.readOnly = false;
+        if (parseCurrency(nominalEl.value) === 0 && diajukan > 0) {
+          nominalEl.value = nominalEl.hasAttribute('data-currency') ? formatThousands(String(diajukan)) : String(diajukan);
+        }
+      }
+    });
+  });
 
   // Validasi RAB interactive form
   const validasiForm = document.getElementById('validasiRabForm');

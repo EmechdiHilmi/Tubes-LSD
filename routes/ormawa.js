@@ -100,6 +100,9 @@ function proposalFromBody(body, base = {}) {
     deskripsi: body.deskripsi || '',
     tanggal_pelaksanaan: body.tanggal_pelaksanaan || '',
     periode: body.periode || base.periode || 'Semester Ganjil 2026',
+    dokumen_pdf: body.hapus_dokumen_pdf === '1' ? '' : (base.dokumen_pdf || ''),
+    dokumen_nama_asli: body.hapus_dokumen_pdf === '1' ? '' : (base.dokumen_nama_asli || ''),
+    hapus_dokumen_pdf: body.hapus_dokumen_pdf === '1',
   };
 }
 
@@ -228,10 +231,15 @@ function handleProposalSubmit(mode) {
               // ormawa_id dari form sengaja tidak dipakai: organisasi ditentukan oleh akun yang login.
               dokumen_pdf: req.file ? `/uploads/proposals/${req.file.filename}` : '',
               dokumen_nama_asli: req.file ? req.file.originalname : '',
+              hapus_dokumen_pdf: !req.file && req.body.hapus_dokumen_pdf === '1',
               rabItems,
             },
             { proposalId, submitAction }
           );
+          if (existing && existing.dokumen_pdf && existing.dokumen_pdf !== saved.dokumen_pdf) {
+            const oldPath = path.join(UPLOAD_PROPOSAL_DIR, path.basename(existing.dokumen_pdf));
+            fs.unlink(oldPath, () => {});
+          }
           if (wantsJson(req)) return res.json({ ok: true, data: saved });
           return res.redirect(`/ormawa/proposals/${saved.id}?saved=${submitAction}`);
         } catch (err) {

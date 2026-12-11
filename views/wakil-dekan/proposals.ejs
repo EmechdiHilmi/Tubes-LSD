@@ -11,7 +11,7 @@
 
     <section class="stats-grid-4">
       <a href="/wakil-dekan/proposals?status=menunggu_validasi" class="stat-card">
-        <div class="stat-card-label">Menunggu Validasi</div>
+        <div class="stat-card-label">Perlu Validasi</div>
         <div class="stat-card-value"><%= stats.menungguValidasi %></div>
       </a>
       <a href="/wakil-dekan/proposals?status=draft_keputusan" class="stat-card">
@@ -42,7 +42,7 @@
 
         <select name="status" class="filter-select" onchange="this.form.submit()">
           <option value="all" <%= filters.status === 'all' ? 'selected' : '' %>>Semua Status</option>
-          <option value="menunggu_validasi" <%= filters.status === 'menunggu_validasi' ? 'selected' : '' %>>Menunggu Validasi</option>
+          <option value="menunggu_validasi" <%= filters.status === 'menunggu_validasi' ? 'selected' : '' %>>Perlu Validasi</option>
           <option value="draft_keputusan" <%= filters.status === 'draft_keputusan' ? 'selected' : '' %>>Draft Keputusan</option>
           <option value="disetujui" <%= filters.status === 'disetujui' ? 'selected' : '' %>>Disetujui</option>
           <option value="disetujui_sebagian" <%= filters.status === 'disetujui_sebagian' ? 'selected' : '' %>>Disetujui Sebagian</option>
@@ -95,7 +95,8 @@
               </tr>
             <% } else { %>
               <% result.rows.forEach(function(p) {
-                   const meta = fmt.getStatusMeta(p.status);
+                   const rawMeta = fmt.getStatusMeta(p.status);
+                   const meta = p.status === 'menunggu_validasi' ? { ...rawMeta, label: 'Perlu validasi' } : rawMeta;
                    const btnClass = p.status === 'menunggu_validasi'
                      ? 'btn-primary'
                      : p.status === 'draft_keputusan'

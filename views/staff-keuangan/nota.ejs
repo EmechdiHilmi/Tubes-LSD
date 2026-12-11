@@ -6,7 +6,8 @@
   <main class="main-content">
     <%- include('../partials/topbar', {
       heading: 'Nota Belanja',
-      subtitle: 'Nota belanja yang diunggah Pengurus Ormawa'
+      subtitle: 'Nota belanja yang diunggah Pengurus Ormawa',
+      topbarAction: { href: '/staff-keuangan/pengingat', label: 'Pengingat Nota', btnClass: 'btn-outline' }
     }) %>
 
     <% if (flashMessage) { %>

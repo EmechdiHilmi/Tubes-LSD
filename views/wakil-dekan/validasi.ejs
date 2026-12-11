@@ -1,235 +1,271 @@
 <%- include('../partials/head', { pageTitle: 'Validasi RAB' }) %>
 <%
   const p = detail.proposal;
-  const meta = fmt.getStatusMeta(p.status);
+  const rawMeta = fmt.getStatusMeta(p.status);
+  const meta = p.status === 'menunggu_validasi' ? { ...rawMeta, label: 'Perlu validasi' } : rawMeta;
   const editable = detail.isEditable;
 %>
 
-<div class="app-shell">
-  <%- include('../partials/sidebar', { activeNav: 'proposals' }) %>
+    <div class="app-shell">
+      <%- include('../partials/sidebar', { activeNav: 'proposals' }) %>
 
-  <main class="main-content">
-    <%- include('../partials/topbar', {
-      heading: editable ? 'Validasi RAB' : 'Detail Keputusan RAB',
-      backUrl: '/wakil-dekan/proposals'
-    }) %>
+        <main class="main-content">
+          <%- include('../partials/topbar', { heading: editable ? 'Validasi RAB' : 'Detail Keputusan RAB' ,
+            backUrl: '/wakil-dekan/proposals' }) %>
 
-    <% if (flashMessage) { %>
-      <div class="alert-success"><%= flashMessage %></div>
-    <% } %>
-
-    <section class="card">
-      <div class="proposal-header-row">
-        <div>
-          <h2><%= p.kode %></h2>
-          <p class="proposal-header-sub">Diajukan oleh <%= p.ormawa_nama %></p>
-        </div>
-        <span id="proposalStatusChip" class="chip <%= meta.chipClass %>"><%= meta.label %></span>
-      </div>
-
-      <div class="info-boxes-grid">
-        <div class="info-box">
-          <div class="section-tag">Informasi Kegiatan</div>
-          <div class="kv-row">
-            <span class="kv-label">Nama Kegiatan</span>
-            <span class="kv-val">: <%= p.nama_kegiatan %></span>
-          </div>
-          <div class="kv-row">
-            <span class="kv-label">Tanggal Pelaksanaan</span>
-            <span class="kv-val">: <%= fmt.formatDateLong(p.tanggal_pelaksanaan) %></span>
-          </div>
-          <div class="kv-row">
-            <span class="kv-label">Organisasi</span>
-            <span class="kv-val">: <%= p.ormawa_nama %></span>
-          </div>
-          <div class="kv-row">
-            <span class="kv-label">Total Diajukan</span>
-            <span class="kv-val">: <%= fmt.formatRupiah(p.total_diajukan) %></span>
-          </div>
-        </div>
-
-        <div class="info-box">
-          <div class="section-tag">Dokumen dan Catatan</div>
-          <div style="font-size:14px; font-weight:600; color:#1b1b3a;">Dokumen Proposal</div>
-          <div class="file-box">
-            <div class="file-info">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#4338ca" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
-              <span><%= p.dokumen_nama_asli %></span>
-            </div>
-            <button
-              type="button"
-              class="btn btn-soft btn-sm"
-              data-pdf-url="<%= p.dokumen_pdf %>"
-              data-pdf-name="<%= p.dokumen_nama_asli %>"
-            >Lihat</button>
-          </div>
-
-          <div class="staff-note-label">Catatan Staff Keuangan</div>
-          <p class="staff-note-body"><%= p.catatan_staff || 'Tidak ada catatan khusus dari Staff Keuangan.' %></p>
-          <div class="staff-verified-at">
-            Diverifikasi <%= fmt.formatDateTime(p.verified_at) %>
-          </div>
-        </div>
-      </div>
-
-      <div class="section-tag">Validasi RAB per Item</div>
-
-      <form
-        id="validasiRabForm"
-        data-proposal-id="<%= p.id %>"
-        data-editable="<%= editable ? 'true' : 'false' %>"
-      >
-        <div class="table-responsive">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th>Komponen</th>
-                <th>Keterangan</th>
-                <th>Biaya Diajukan</th>
-                <th>Keputusan</th>
-                <th>Nominal Disetujui</th>
-                <th>Catatan</th>
-              </tr>
-            </thead>
-            <tbody>
-              <% detail.rabItems.forEach(function(item) {
-                   const isPartial = item.keputusan === 'setuju_sebagian';
-                   const displayedNominal = item.keputusan === 'pending' ? 0 : item.nominal_disetujui;
-              %>
-                <tr
-                  data-item-id="<%= item.id %>"
-                  data-komponen="<%= item.komponen %>"
-                  data-biaya-diajukan="<%= item.biaya_diajukan %>"
-                  data-decision="<%= item.keputusan %>"
-                >
-                  <td style="font-weight:600;"><%= item.komponen %></td>
-                  <td><%= item.keterangan %></td>
-                  <td><%= fmt.formatRupiah(item.biaya_diajukan) %></td>
-                  <td>
-                    <div class="decision-group">
-                      <button
-                        type="button"
-                        class="decision-btn <%= item.keputusan === 'setuju' ? 'active' : '' %>"
-                        data-choice="setuju"
-                        <%= editable ? '' : 'disabled' %>
-                      >Setuju</button>
-                      <button
-                        type="button"
-                        class="decision-btn <%= item.keputusan === 'setuju_sebagian' ? 'active' : '' %>"
-                        data-choice="setuju_sebagian"
-                        <%= editable ? '' : 'disabled' %>
-                      >Setuju Sebagian</button>
-                      <button
-                        type="button"
-                        class="decision-btn <%= item.keputusan === 'tolak' ? 'active' : '' %>"
-                        data-choice="tolak"
-                        <%= editable ? '' : 'disabled' %>
-                      >Tolak</button>
-                    </div>
-                  </td>
-                  <td style="min-width:155px;">
-                    <input
-                      type="text"
-                      class="rab-input nominal-input"
-                      value="<%= fmt.formatRupiah(displayedNominal) %>"
-                      <%= editable && isPartial ? '' : 'readonly' %>
-                    />
-                  </td>
-                  <td style="min-width:210px;">
-                    <input
-                      type="text"
-                      class="rab-input note-input"
-                      value="<%= item.catatan_wd || '' %>"
-                      placeholder="Tambahkan catatan..."
-                      <%= editable ? '' : 'readonly' %>
-                    />
-                  </td>
-                </tr>
-              <% }) %>
-            </tbody>
-          </table>
-        </div>
-
-        <div class="totals-summary-row">
-          <div class="total-submitted">Total Diajukan : <%= fmt.formatRupiah(p.total_diajukan) %></div>
-          <div id="totalDisetujuiDisplay" class="total-approved">
-            Total Disetujui : <%= fmt.formatRupiah(p.total_disetujui) %>
-          </div>
-        </div>
-
-        <div class="validation-actions-bar">
-          <div id="draftStatusDisplay" class="draft-status-text">
-            <% if (!editable && p.finalized_at) { %>
-              Keputusan difinalkan <%= fmt.formatDateTime(p.finalized_at) %>
-            <% } else if (p.draft_saved_at) { %>
-              Draft tersimpan <%= fmt.formatDateTime(p.draft_saved_at) %>
-            <% } else { %>
-              Belum ada draft tersimpan
-            <% } %>
-          </div>
-
-          <% if (editable) { %>
-            <div class="action-buttons-right">
-              <button type="button" id="btnSimpanDraft" class="btn btn-outline btn-lg">Simpan Draft</button>
-              <button type="button" id="btnFinalkan" class="btn btn-primary btn-lg">Finalkan Keputusan</button>
-            </div>
-          <% } else { %>
-            <div class="action-buttons-right">
-              <a href="/wakil-dekan/proposals" class="btn btn-outline btn-lg">Kembali ke Daftar</a>
-            </div>
-          <% } %>
-        </div>
-      </form>
-    </section>
-
-    <% if (detail.auditLogs && detail.auditLogs.length > 0) { %>
-      <section class="card">
-        <h3 class="card-title">Riwayat Audit Proposal</h3>
-        <div class="activity-list">
-          <% detail.auditLogs.forEach(function(log) { %>
-            <div class="activity-item">
-              <span class="activity-dot"></span>
-              <div>
-                <div class="activity-text">
-                  <strong><%= log.pengguna_label %></strong> — <%= log.aktivitas %>
-                </div>
-                <div class="activity-time"><%= fmt.formatDateTime(log.created_at) %> (<%= log.tahap %>)</div>
+            <% if (flashMessage) { %>
+              <div class="alert-success">
+                <%= flashMessage %>
               </div>
-            </div>
-          <% }) %>
-        </div>
-      </section>
-    <% } %>
-  </main>
-</div>
+              <% } %>
 
-<!-- PDF Preview Modal -->
-<div id="pdfPreviewModal" class="modal-backdrop">
-  <div class="modal-dialog modal-pdf">
-    <div class="modal-header">
-      <h3 id="pdfPreviewTitle">Dokumen Proposal</h3>
-      <div style="display:flex; align-items:center; gap:12px;">
-        <a id="pdfDownloadLink" href="#" target="_blank" class="btn btn-soft btn-sm">Buka Tab Baru</a>
-        <button type="button" class="modal-close" data-close-modal>&times;</button>
+                <section class="card">
+                  <div class="proposal-header-row">
+                    <div>
+                      <h2>
+                        <%= p.kode %>
+                      </h2>
+                      <p class="proposal-header-sub">Diajukan oleh <%= p.ormawa_nama %>
+                      </p>
+                    </div>
+                    <span id="proposalStatusChip" class="chip <%= meta.chipClass %>">
+                      <%= meta.label %>
+                    </span>
+                  </div>
+
+                  <div class="info-boxes-grid">
+                    <div class="info-box">
+                      <div class="section-tag">Informasi Kegiatan</div>
+                      <div class="kv-row">
+                        <span class="kv-label">Nama Kegiatan</span>
+                        <span class="kv-val">: <%= p.nama_kegiatan %></span>
+                      </div>
+                      <div class="kv-row">
+                        <span class="kv-label">Tanggal Pelaksanaan</span>
+                        <span class="kv-val">: <%= fmt.formatDateLong(p.tanggal_pelaksanaan) %></span>
+                      </div>
+                      <div class="kv-row">
+                        <span class="kv-label">Organisasi</span>
+                        <span class="kv-val">: <%= p.ormawa_nama %></span>
+                      </div>
+                      <div class="kv-row">
+                        <span class="kv-label">Total Diajukan</span>
+                        <span class="kv-val">: <%= fmt.formatRupiah(p.total_diajukan) %></span>
+                      </div>
+                    </div>
+
+                    <div class="info-box">
+                      <div class="section-tag">Dokumen dan Catatan</div>
+                      <div style="font-size:14px; font-weight:600; color:#1b1b3a;">Dokumen Proposal</div>
+                      <div class="file-box">
+                        <div class="file-info">
+                          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#4338ca" stroke-width="2"
+                            stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                            <polyline points="14 2 14 8 20 8" />
+                          </svg>
+                          <span>
+                            <%= p.dokumen_nama_asli %>
+                          </span>
+                        </div>
+                        <button type="button" class="btn btn-soft btn-sm" data-pdf-url="<%= p.dokumen_pdf %>"
+                          data-pdf-name="<%= p.dokumen_nama_asli %>">Lihat</button>
+                      </div>
+
+                      <div class="staff-note-label">Catatan Staff Keuangan</div>
+                      <p class="staff-note-body">
+                        <%= p.catatan_staff || 'Tidak ada catatan khusus dari Staff Keuangan.' %>
+                      </p>
+                      <div class="staff-verified-at">
+                        Diverifikasi <%= fmt.formatDateTime(p.verified_at) %>
+                      </div>
+                      <div class="staff-note-label" style="margin-top:14px;">Rekomendasi Staff Keuangan (belum final)
+                      </div>
+                      <div class="table-responsive">
+                        <table class="data-table">
+                          <thead>
+                            <tr>
+                              <th>Komponen</th>
+                              <th>Rekomendasi Staff</th>
+                              <th>Nominal Rekomendasi</th>
+                              <th>Catatan Staff</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            <% detail.rabItems.forEach(function(r) { %>
+                              <tr>
+                                <td>
+                                  <%= r.komponen %>
+                                </td>
+                                <td>
+                                  <%= ({ setuju: 'Setuju' , setuju_sebagian: 'Setuju Sebagian' , tolak: 'Tolak' ,
+                                    pending: 'Belum dinilai' })[r.rekomendasi_keputusan_staff || 'pending' ] %>
+                                </td>
+                                <td>
+                                  <%= fmt.formatRupiah(r.rekomendasi_nominal_staff !==undefined &&
+                                    r.rekomendasi_nominal_staff !==null ? r.rekomendasi_nominal_staff :
+                                    r.biaya_diajukan) %>
+                                </td>
+                                <td>
+                                  <%= r.catatan_staff_item || '-' %>
+                                </td>
+                              </tr>
+                              <% }) %>
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="section-tag">Validasi RAB per Item</div>
+
+                  <form id="validasiRabForm" data-proposal-id="<%= p.id %>"
+                    data-editable="<%= editable ? 'true' : 'false' %>">
+                    <div class="table-responsive">
+                      <table class="data-table">
+                        <thead>
+                          <tr>
+                            <th>Komponen</th>
+                            <th>Keterangan</th>
+                            <th>Biaya Diajukan</th>
+                            <th>Keputusan</th>
+                            <th>Nominal Disetujui</th>
+                            <th>Catatan</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          <% detail.rabItems.forEach(function(item) { const isPartial=item.keputusan==='setuju_sebagian'
+                            ; const displayedNominal=item.keputusan==='pending' ? 0 : item.nominal_disetujui; %>
+                            <tr data-item-id="<%= item.id %>" data-komponen="<%= item.komponen %>"
+                              data-biaya-diajukan="<%= item.biaya_diajukan %>" data-decision="<%= item.keputusan %>">
+                              <td style="font-weight:600;">
+                                <%= item.komponen %>
+                              </td>
+                              <td>
+                                <%= item.keterangan %>
+                              </td>
+                              <td>
+                                <%= fmt.formatRupiah(item.biaya_diajukan) %>
+                              </td>
+                              <td>
+                                <div class="decision-group">
+                                  <button type="button"
+                                    class="decision-btn <%= item.keputusan === 'setuju' ? 'active' : '' %>"
+                                    data-choice="setuju" <%=editable ? '' : 'disabled' %>
+                                    >Setuju</button>
+                                  <button type="button"
+                                    class="decision-btn <%= item.keputusan === 'setuju_sebagian' ? 'active' : '' %>"
+                                    data-choice="setuju_sebagian" <%=editable ? '' : 'disabled' %>
+                                    >Setuju Sebagian</button>
+                                  <button type="button"
+                                    class="decision-btn <%= item.keputusan === 'tolak' ? 'active' : '' %>"
+                                    data-choice="tolak" <%=editable ? '' : 'disabled' %>
+                                    >Tolak</button>
+                                </div>
+                              </td>
+                              <td style="min-width:155px;">
+                                <input type="text" class="rab-input nominal-input"
+                                  value="<%= fmt.formatRupiah(displayedNominal) %>" <%=editable && isPartial ? ''
+                                  : 'readonly' %>
+                                />
+                              </td>
+                              <td style="min-width:210px;">
+                                <input type="text" class="rab-input note-input" value="<%= item.catatan_wd || '' %>"
+                                  placeholder="Tambahkan catatan..." <%=editable ? '' : 'readonly' %>
+                                />
+                              </td>
+                            </tr>
+                            <% }) %>
+                        </tbody>
+                      </table>
+                    </div>
+
+                    <div class="totals-summary-row">
+                      <div class="total-submitted">Total Diajukan : <%= fmt.formatRupiah(p.total_diajukan) %>
+                      </div>
+                      <div id="totalDisetujuiDisplay" class="total-approved">
+                        Total Disetujui : <%= fmt.formatRupiah(p.total_disetujui) %>
+                      </div>
+                    </div>
+
+                    <div class="validation-actions-bar">
+                      <div id="draftStatusDisplay" class="draft-status-text">
+                        <% if (!editable && p.finalized_at) { %>
+                          Keputusan difinalkan <%= fmt.formatDateTime(p.finalized_at) %>
+                            <% } else if (p.draft_saved_at) { %>
+                              Draft tersimpan <%= fmt.formatDateTime(p.draft_saved_at) %>
+                                <% } else { %>
+                                  Belum ada draft tersimpan
+                                  <% } %>
+                      </div>
+
+                      <% if (editable) { %>
+                        <div class="action-buttons-right">
+                          <button type="button" id="btnSimpanDraft" class="btn btn-outline btn-lg">Simpan Draft</button>
+                          <button type="button" id="btnFinalkan" class="btn btn-primary btn-lg">Finalkan
+                            Keputusan</button>
+                        </div>
+                        <% } else { %>
+                          <div class="action-buttons-right">
+                            <a href="/wakil-dekan/proposals" class="btn btn-outline btn-lg">Kembali ke Daftar</a>
+                          </div>
+                          <% } %>
+                    </div>
+                  </form>
+                </section>
+
+                <% if (detail.auditLogs && detail.auditLogs.length> 0) { %>
+                  <section class="card">
+                    <h3 class="card-title">Riwayat Audit Proposal</h3>
+                    <div class="activity-list">
+                      <% detail.auditLogs.forEach(function(log) { %>
+                        <div class="activity-item">
+                          <span class="activity-dot"></span>
+                          <div>
+                            <div class="activity-text">
+                              <strong>
+                                <%= log.pengguna_label %>
+                              </strong> — <%= log.aktivitas %>
+                            </div>
+                            <div class="activity-time">
+                              <%= fmt.formatDateTime(log.created_at) %> (<%= log.tahap %>)
+                            </div>
+                          </div>
+                        </div>
+                        <% }) %>
+                    </div>
+                  </section>
+                  <% } %>
+        </main>
+    </div>
+
+    <!-- PDF Preview Modal -->
+    <div id="pdfPreviewModal" class="modal-backdrop">
+      <div class="modal-dialog modal-pdf">
+        <div class="modal-header">
+          <h3 id="pdfPreviewTitle">Dokumen Proposal</h3>
+          <div style="display:flex; align-items:center; gap:12px;">
+            <a id="pdfDownloadLink" href="#" target="_blank" class="btn btn-soft btn-sm">Buka Tab Baru</a>
+            <button type="button" class="modal-close" data-close-modal>&times;</button>
+          </div>
+        </div>
+        <iframe id="pdfPreviewFrame" class="pdf-frame" src="" title="Pratinjau Dokumen PDF"></iframe>
       </div>
     </div>
-    <iframe id="pdfPreviewFrame" class="pdf-frame" src="" title="Pratinjau Dokumen PDF"></iframe>
-  </div>
-</div>
 
-<!-- Confirmation Modal -->
-<div id="confirmFinalizeModal" class="modal-backdrop">
-  <div class="modal-dialog">
-    <div class="modal-header">
-      <h3>Konfirmasi Finalisasi Keputusan</h3>
-      <button type="button" class="modal-close" data-close-modal>&times;</button>
+    <!-- Confirmation Modal -->
+    <div id="confirmFinalizeModal" class="modal-backdrop">
+      <div class="modal-dialog">
+        <div class="modal-header">
+          <h3>Konfirmasi Finalisasi Keputusan</h3>
+          <button type="button" class="modal-close" data-close-modal>&times;</button>
+        </div>
+        <div id="confirmFinalizeSummary"></div>
+        <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:20px;">
+          <button type="button" class="btn btn-outline" data-close-modal>Batal</button>
+          <button type="button" id="confirmFinalizeSubmit" class="btn btn-primary">Ya, Finalkan Sekarang</button>
+        </div>
+      </div>
     </div>
-    <div id="confirmFinalizeSummary"></div>
-    <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:20px;">
-      <button type="button" class="btn btn-outline" data-close-modal>Batal</button>
-      <button type="button" id="confirmFinalizeSubmit" class="btn btn-primary">Ya, Finalkan Sekarang</button>
-    </div>
-  </div>
-</div>
 
-<%- include('../partials/scripts') %>
+    <%- include('../partials/scripts') %>

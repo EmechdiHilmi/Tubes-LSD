@@ -41,13 +41,13 @@ class MockSocket extends Duplex {
     this.writable = true;
     this.readable = true;
   }
-  _read() {}
+  _read() { }
   _write(_chunk, _encoding, callback) {
     callback();
   }
-  setTimeout() {}
-  setNoDelay() {}
-  setKeepAlive() {}
+  setTimeout() { }
+  setNoDelay() { }
+  setKeepAlive() { }
 }
 
 function request(app, jar, method, reqPath, body = null, headers = {}) {
@@ -118,10 +118,13 @@ function request(app, jar, method, reqPath, body = null, headers = {}) {
     res.on('error', reject);
     app.handle(req, res);
 
-    if (payload) {
-      req.push(payload);
-    }
-    req.push(null);
+    setImmediate(() => {
+      if (payload) {
+        req.push(payload);
+      }
+      req.push(null);
+      req.complete = true;
+    });
   });
 }
 
@@ -153,7 +156,8 @@ async function run() {
       { 'Content-Type': 'application/x-www-form-urlencoded' }
     );
     assert.strictEqual(badLogin.status, 401);
-    assert(badLogin.body.includes('Kata sandi yang Anda masukkan salah'));
+    assert(badLogin.body.includes('Email/NIP/NIM atau kata sandi tidak sesuai'));
+    assert(!badLogin.body.includes('tidak ditemukan'));
 
     // Login as Ormawa and verify 403 on Wakil Dekan route
     const ormawaJar = new CookieJar();
@@ -290,14 +294,8 @@ async function run() {
       assert.strictEqual(r.status, 302, `login ${identifier}`);
       return { jar, location: r.headers.location };
     };
-    // Request multipart lewat server HTTP sungguhan (multer butuh stream nyata, bukan mock).
-    const server = await new Promise((resolve) => { const sv = app.listen(0, () => resolve(sv)); });
-    const realPost = async (jar, urlPath, mp) => {
-      const r = await fetch(`http://127.0.0.1:${server.address().port}${urlPath}`, {
-        method: 'POST', body: mp.body, headers: { ...mp.headers, cookie: jar.header() }, redirect: 'manual',
-      });
-      return { status: r.status, headers: { location: r.headers.get('location') }, body: await r.text() };
-    };
+    // Request multipart lewat in-memory app.handle.
+    const realPost = async (jar, urlPath, mp) => request(app, jar, 'POST', urlPath, mp.body, mp.headers);
     const multipart = (fields, file) => {
       const boundary = '----tubestest' + Date.now();
       let body = '';
@@ -397,12 +395,12 @@ async function run() {
     // 6. Konfigurasi batas waktu nota: milik Staff Keuangan, bukan Admin
     const setResp = await request(app, staff.jar, 'POST', '/staff-keuangan/settings', 'nota_deadline_days=21&auto_reminder_enabled=1', FORM);
     assert.strictEqual(setResp.status, 302);
-    assert((await request(app, admin.jar, 'GET', '/admin/dashboard')).body.includes('21 hari'));
+    assert((await request(app, staff.jar, 'GET', '/staff-keuangan/nota')).body.includes('value="21"'));
     assert.strictEqual((await request(app, admin.jar, 'POST', '/admin/settings', 'nota_deadline_days=5', FORM)).status, 404);
     assert.strictEqual((await request(app, admin.jar, 'POST', '/staff-keuangan/settings', 'nota_deadline_days=5', FORM)).status, 403);
 
     // 1. Pengingat hanya ke ormawa terkait (UKM Seni - proposal 10), bukan ke semua ormawa
-    const remind = await request(app, admin.jar, 'POST', '/admin/pengingat/jalankan', 'x=1', FORM);
+    const remind = await request(app, staff.jar, 'POST', '/staff-keuangan/pengingat/jalankan', 'x=1', FORM);
     assert.strictEqual(remind.status, 302);
     assert((await request(app, ukm.jar, 'GET', '/ormawa/dashboard')).body.includes('Lomba-Desain'));
     assert(!(await request(app, hmif.jar, 'GET', '/ormawa/dashboard')).body.includes('Lomba-Desain'));
@@ -426,39 +424,55 @@ async function run() {
     assert.strictEqual(blocked.status, 403);
 
     console.log('SEMUA TES INTEGRASI WAKIL DEKAN BERHASIL (100% PASS)!');
-    // ===================== Register & lupa sandi =====================
+    // ===================== Halaman registrasi dihapus & lupa sandi =====================
     const anon = () => new CookieJar();
-    assert.strictEqual((await request(app, anon(), 'GET', '/register')).status, 200);
+    assert.strictEqual((await request(app, anon(), 'GET', '/register')).status, 404);
+    assert.strictEqual((await request(app, anon(), 'POST', '/register', 'nama=x', FORM)).status, 404);
+    assert(!fs.existsSync(path.join(__dirname, '..', 'views', 'register.ejs')), 'file views/register.ejs harus sudah dihapus');
+
+    // Wakil Dekan menampilkan status "Perlu validasi" / "Perlu Validasi" (bukan "Menunggu validasi")
+    const wdProposalsCheck = await request(app, wdJar, 'GET', '/wakil-dekan/proposals?periode=all');
+    assert(wdProposalsCheck.body.includes('Perlu Validasi') && wdProposalsCheck.body.includes('Perlu validasi'));
+    assert(!wdProposalsCheck.body.includes('Menunggu validasi'));
+    const wdValidasiCheck = await request(app, wdJar, 'GET', '/wakil-dekan/proposals/2/validasi');
+    assert(wdValidasiCheck.body.includes('Perlu validasi'));
+
+    // Detail Proposal Ormawa: tombol "Unggah Nota" hanya 1 (di header atas), bagian bawah sudah dihapus
+    const ukmDetailApproved = await request(app, ukm.jar, 'GET', '/ormawa/proposals/10');
+    const unggahNotaMatches = ukmDetailApproved.body.match(/>Unggah Nota<\/a>/g) || [];
+    assert.strictEqual(unggahNotaMatches.length, 1, 'Tombol Unggah Nota di detail proposal Ormawa hanya boleh ada 1 di bagian atas');
     assert.strictEqual((await request(app, anon(), 'GET', '/lupa-sandi')).status, 200);
     assert(!(await request(app, anon(), 'GET', '/login')).body.includes('password123'), 'login tidak boleh membocorkan sandi default');
 
-    const regBody = (o = {}) => new URLSearchParams({ nama: 'Budi Santoso', identifier: '2111529999', email: 'budi@ormawa.ac.id', ormawa_id: '2', password: 'rahasia1', confirm_password: 'rahasia1', role: 'admin', ...o }).toString();
-    assert.strictEqual((await request(app, anon(), 'POST', '/register', regBody({ confirm_password: 'beda' }), FORM)).status, 400);
-    assert.strictEqual((await request(app, anon(), 'POST', '/register', regBody({ identifier: '2111521001' }), FORM)).status, 400); // NIM duplikat
-    assert.strictEqual((await request(app, anon(), 'POST', '/register', regBody({ identifier: 'abc' }), FORM)).status, 400);
-    assert.strictEqual((await request(app, anon(), 'POST', '/register', regBody({ ormawa_id: '99' }), FORM)).status, 400);
-    const regOk = await request(app, anon(), 'POST', '/register', regBody(), FORM);
-    assert.strictEqual(regOk.status, 200);
-    assert(regOk.body.includes('Pendaftaran berhasil'));
+    // Akun baru dibuat oleh Admin, bukan melalui registrasi mandiri.
+    const addUser = await request(app, admin.jar, 'POST', '/admin/pengguna', new URLSearchParams({
+      nama: 'Budi Santoso', identifier: '2111529999', email: 'budi@ormawa.ac.id', role: 'ormawa', ormawa_id: '2', password: 'password123'
+    }).toString(), FORM);
+    assert.strictEqual(addUser.status, 302);
     const budi = JSON.parse(fs.readFileSync(DB_PATH, 'utf8')).users.find((u) => u.identifier === '2111529999');
-    assert.strictEqual(budi.role, 'ormawa', 'register tidak boleh bisa memilih role lain');
+    assert.strictEqual(budi.role, 'ormawa');
     assert.strictEqual(budi.ormawa_id, 2);
-    const budiLogin = await request(app, anon(), 'POST', '/login', 'identifier=2111529999&password=rahasia1', FORM);
+    const budiJar = anon();
+    const budiLogin = await request(app, budiJar, 'POST', '/login', 'identifier=2111529999&password=password123', FORM);
     assert.strictEqual(budiLogin.headers.location, '/ormawa/dashboard');
+    const changePass = await request(app, budiJar, 'POST', '/ubah-sandi', 'current_password=password123&new_password=sandiBaru123&confirm_password=sandiBaru123', FORM);
+    assert.strictEqual(changePass.status, 200);
+    assert(changePass.body.includes('Kata sandi berhasil diubah'));
+    assert((await request(app, admin.jar, 'GET', '/admin/audit-log')).body.includes('PASSWORD_AUDIT'));
+    assert(!(await request(app, staff.jar, 'GET', '/staff-keuangan/audit-log')).body.includes('PASSWORD_AUDIT'));
 
     // Lupa sandi: respons sama untuk akun ada / tidak ada; Admin menerima permintaan lalu mereset
     const fgOk = await request(app, anon(), 'POST', '/lupa-sandi', 'identifier=2111529999', FORM);
     const fgNo = await request(app, anon(), 'POST', '/lupa-sandi', 'identifier=tidak-ada', FORM);
     assert(fgOk.body.includes('diteruskan ke Admin') && fgNo.body.includes('diteruskan ke Admin'));
     assert((await request(app, admin.jar, 'GET', '/admin/dashboard')).body.includes('Permintaan reset kata sandi dari Budi Santoso'));
-    assert.strictEqual((await request(app, bem.jar, 'POST', `/admin/pengguna/${budi.id}/reset-password`, 'password=baru123', FORM)).status, 403);
-    const resetResp = await request(app, admin.jar, 'POST', `/admin/pengguna/${budi.id}/reset-password`, 'password=baru123', FORM);
+    assert.strictEqual((await request(app, bem.jar, 'POST', `/admin/pengguna/${budi.id}/reset-password`, 'password=baru1234', FORM)).status, 403);
+    const resetResp = await request(app, admin.jar, 'POST', `/admin/pengguna/${budi.id}/reset-password`, 'password=baru1234', FORM);
     assert.strictEqual(resetResp.status, 302);
-    assert.strictEqual((await request(app, anon(), 'POST', '/login', 'identifier=2111529999&password=rahasia1', FORM)).status, 401);
-    assert.strictEqual((await request(app, anon(), 'POST', '/login', 'identifier=2111529999&password=baru123', FORM)).status, 302);
-    assert(!fs.readFileSync(DB_PATH, 'utf8').includes('baru123'), 'sandi tidak boleh tersimpan polos');
+    assert.strictEqual((await request(app, anon(), 'POST', '/login', 'identifier=2111529999&password=password123', FORM)).status, 401);
+    assert.strictEqual((await request(app, anon(), 'POST', '/login', 'identifier=2111529999&password=baru1234', FORM)).status, 302);
+    assert(!fs.readFileSync(DB_PATH, 'utf8').includes('baru1234'), 'sandi tidak boleh tersimpan polos');
 
-    server.close();
     console.log('SEMUA TES MODUL ORMAWA, STAFF KEUANGAN, ADMIN BERHASIL (100% PASS)!');
   } finally {
     for (const f of listUploads()) if (!uploadsBefore.has(f) && /^\d+_/.test(path.basename(f))) fs.unlinkSync(f);

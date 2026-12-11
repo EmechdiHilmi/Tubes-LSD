@@ -1,6 +1,6 @@
 const express = require('express');
 const bcrypt = require('bcrypt');
-const { getUserByIdentifier, getOrmawaList, registerOrmawaAccount, requestPasswordReset } = require('../lib/store');
+const { getUserByIdentifier, requestPasswordReset } = require('../lib/store');
 const { getHomePathForRole, requireAuth } = require('../lib/authMiddleware');
 
 const router = express.Router();
@@ -38,7 +38,7 @@ router.post('/login', async (req, res, next) => {
     const user = await getUserByIdentifier(cleanIdentifier);
     if (!user) {
       return res.status(401).render('login', {
-        error: 'Akun tidak ditemukan. Periksa kembali Email, NIP, atau NIM Anda.',
+        error: 'Email/NIP/NIM atau kata sandi tidak sesuai.',
         identifier: cleanIdentifier,
       });
     }
@@ -53,7 +53,7 @@ router.post('/login', async (req, res, next) => {
     const passwordValid = await bcrypt.compare(rawPassword, user.password_hash);
     if (!passwordValid) {
       return res.status(401).render('login', {
-        error: 'Kata sandi yang Anda masukkan salah.',
+        error: 'Email/NIP/NIM atau kata sandi tidak sesuai.',
         identifier: cleanIdentifier,
       });
     }
@@ -80,56 +80,7 @@ router.post('/login', async (req, res, next) => {
   }
 });
 
-/* ------------------------------ Register ------------------------------ */
-
-async function renderRegister(res, status, error, form = {}) {
-  return res.status(status).render('register', { error, form, ormawaList: await getOrmawaList() });
-}
-
-router.get('/register', async (req, res, next) => {
-  try {
-    if (req.session && req.session.user) return res.redirect(getHomePathForRole(req.session.user.role));
-    return await renderRegister(res, 200, null);
-  } catch (err) {
-    return next(err);
-  }
-});
-
-router.post('/register', async (req, res, next) => {
-  try {
-    if (req.session && req.session.user) return res.redirect(getHomePathForRole(req.session.user.role));
-    const form = {
-      nama: String(req.body.nama || '').trim(),
-      identifier: String(req.body.identifier || '').trim(),
-      email: String(req.body.email || '').trim(),
-      ormawa_id: req.body.ormawa_id || '',
-    };
-    const password = String(req.body.password || '');
-    if (password.length < 6) return await renderRegister(res, 400, 'Kata sandi minimal 6 karakter.', form);
-    if (password !== String(req.body.confirm_password || '')) {
-      return await renderRegister(res, 400, 'Konfirmasi kata sandi tidak cocok.', form);
-    }
-    try {
-      await registerOrmawaAccount({
-        nama: form.nama,
-        email: form.email,
-        identifier: form.identifier,
-        ormawaId: form.ormawa_id,
-        passwordHash: await bcrypt.hash(password, 10),
-      });
-    } catch (err) {
-      if (err.statusCode === 400) return await renderRegister(res, 400, err.message, form);
-      throw err;
-    }
-    return res.render('login', {
-      error: null,
-      success: 'Pendaftaran berhasil. Silakan masuk dengan NIM/email dan kata sandi Anda.',
-      identifier: form.identifier,
-    });
-  } catch (err) {
-    return next(err);
-  }
-});
+/* Halaman registrasi dihapus: seluruh akun dibuat oleh Admin. */
 
 /* ------------------------------ Lupa kata sandi ------------------------------ */
 
@@ -149,6 +100,31 @@ router.post('/lupa-sandi', async (req, res, next) => {
     }
     return res.render('lupa-sandi', { error: null, sent: true, identifier });
   } catch (err) {
+    return next(err);
+  }
+});
+
+/* ------------------------------ Ubah kata sandi ------------------------------ */
+router.get('/ubah-sandi', requireAuth, (req, res) => {
+  return res.render('ubah-sandi', { error: null, success: null });
+});
+
+router.post('/ubah-sandi', requireAuth, async (req, res, next) => {
+  try {
+    const { current_password, new_password, confirm_password } = req.body;
+    if (String(new_password || '').length < 8) {
+      return res.status(400).render('ubah-sandi', { error: 'Kata sandi baru minimal 8 karakter.', success: null });
+    }
+    if (String(new_password) !== String(confirm_password || '')) {
+      return res.status(400).render('ubah-sandi', { error: 'Konfirmasi kata sandi tidak cocok.', success: null });
+    }
+    const { changeOwnPassword } = require('../lib/store');
+    await changeOwnPassword(req.session.user, current_password, await bcrypt.hash(String(new_password), 10));
+    return res.render('ubah-sandi', { error: null, success: 'Kata sandi berhasil diubah.' });
+  } catch (err) {
+    if (err.statusCode === 400 || err.statusCode === 401) {
+      return res.status(err.statusCode).render('ubah-sandi', { error: err.message, success: null });
+    }
     return next(err);
   }
 });
