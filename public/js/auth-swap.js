@@ -1,63 +1,120 @@
-// Transisi halaman Masuk <-> Lupa Kata Sandi.
-// Panel form bergeser ke kiri dan panel DanaOrmawa ke kanan (dan sebaliknya saat kembali).
-// Tiap halaman tetap halaman sendiri; skrip ini hanya menganimasikan perpindahannya.
+// Perpindahan halaman Masuk <-> Lupa Kata Sandi tanpa muat ulang halaman.
+// Urutan: isi form keluar -> panel DanaOrmawa dan panel form bertukar posisi (dengan efek tertinggal pada isi panel)
+// -> isi form baru masuk satu per satu. Bila gagal (jaringan, dll.) otomatis jatuh ke perpindahan halaman biasa.
 (function () {
   var page = document.querySelector('.login-page');
   if (!page) return;
 
   var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var isNarrow = function () { return window.matchMedia('(max-width: 900px)').matches; };
-  var layout = page.getAttribute('data-auth-layout') || 'normal';
   var STORE = 'danaormawa.authLayout';
-  var DONE = 'danaormawa.authSwapped';
-  var DURATION = 700;
+  var EASE = 'cubic-bezier(.65,0,.15,1)';
+  var SLIDE = 950;
+  var busy = false;
 
   function read(key) { try { return sessionStorage.getItem(key); } catch (e) { return null; } }
   function write(key, val) { try { sessionStorage.setItem(key, val); } catch (e) { /* abaikan */ } }
-  function clear(key) { try { sessionStorage.removeItem(key); } catch (e) { /* abaikan */ } }
 
+  function panels() {
+    return {
+      brand: page.querySelector('.login-brand'),
+      inner: page.querySelector('.brand-inner'),
+      form: page.querySelector('.login-form-panel')
+    };
+  }
+
+  // Geser kedua panel dari posisi lama ke posisi barunya (teknik FLIP: kelas tata letak sudah diganti lebih dulu).
+  function slidePanels(toNormal) {
+    var p = panels();
+    var dir = toNormal ? 1 : -1;
+    var opts = { duration: SLIDE, easing: EASE };
+    p.brand.animate([{ transform: 'translateX(' + dir * 100 + '%)' }, { transform: 'none' }], opts);
+    p.form.animate([{ transform: 'translateX(' + -dir * 100 + '%)' }, { transform: 'none' }], opts);
+    // Isi panel DanaOrmawa sedikit tertinggal lalu menyusul: memberi kesan bobot dan kedalaman.
+    p.inner.animate([{ transform: 'translateX(' + dir * 120 + 'px)' }, { transform: 'none' }], { duration: SLIDE + 250, easing: EASE });
+  }
+
+  function bind() {
+    var pr = page.querySelector('.brand-art');
+    if (pr && reduceMotion && pr.pauseAnimations) pr.pauseAnimations();
+  }
+
+  var layout = page.getAttribute('data-auth-layout') || 'normal';
   var previous = read(STORE);
-  var swappedAway = read(DONE) === '1';
-  clear(DONE);
   write(STORE, layout);
 
-  // Datang dari halaman auth lain lewat tautan yang sudah dianimasikan: panel brand identik,
-  // jadi lewati animasi masuk agar terlihat menyambung.
-  if (swappedAway) page.classList.add('from-swap');
-
-  // Datang lewat redirect (mis. selesai reset sandi -> /login) dengan tata letak berbeda: animasikan geserannya.
-  if (!swappedAway && previous && previous !== layout && !reduceMotion && !isNarrow() && page.animate) {
-    var brand = page.querySelector('.login-brand');
-    var form = page.querySelector('.login-form-panel');
-    var toNormal = layout === 'normal';
-    var opts = { duration: DURATION, easing: 'cubic-bezier(.77,0,.18,1)' };
-    brand.animate([{ transform: 'translateX(' + (toNormal ? '100%' : '-100%') + ')' }, { transform: 'none' }], opts);
-    form.animate([{ transform: 'translateX(' + (toNormal ? '-100%' : '100%') + ')' }, { transform: 'none' }], opts);
+  // Tiba lewat redirect biasa (mis. selesai reset sandi -> /login) dengan tata letak berbeda: tetap digeser halus.
+  if (previous && previous !== layout && !reduceMotion && !isNarrow() && page.animate) {
+    slidePanels(layout === 'normal');
     page.classList.add('from-swap');
   }
+  bind();
 
-  if (reduceMotion) {
-    var art = document.querySelector('.brand-art');
-    if (art && art.pauseAnimations) art.pauseAnimations();
+  function setLayout(newLayout) {
+    page.classList.toggle('is-reverse', newLayout === 'reverse');
+    page.setAttribute('data-auth-layout', newLayout);
+    layout = newLayout;
+    write(STORE, newLayout);
   }
 
-  // Tautan yang berpindah antar halaman auth.
-  var links = document.querySelectorAll('a[data-swap]');
-  Array.prototype.forEach.call(links, function (link) {
-    link.addEventListener('click', function (ev) {
-      if (ev.defaultPrevented || ev.button !== 0 || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) return;
-      var href = link.getAttribute('href');
-      if (!href || page.classList.contains('swapping')) return;
-      ev.preventDefault();
-      write(DONE, '1');
-      if (reduceMotion) { window.location.href = href; return; }
-      page.classList.add('swapping', link.getAttribute('data-swap') === 'reverse' ? 'swap-to-reverse' : 'swap-to-normal');
-      window.setTimeout(function () { window.location.href = href; }, isNarrow() ? 280 : DURATION + 30);
+  function morphTo(url, push) {
+    if (busy) return;
+    busy = true;
+    var panel = panels().form;
+    var card = panel.querySelector('.login-card');
+
+    var leave = card && card.animate
+      ? card.animate(
+          [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(12px) scale(.985)' }],
+          { duration: 280, easing: 'ease-in', fill: 'forwards' }
+        ).finished
+      : Promise.resolve();
+
+    var load = fetch(url, { credentials: 'same-origin', headers: { 'X-Requested-With': 'auth-swap' } }).then(function (r) {
+      if (!r.ok || r.redirected) throw new Error('tidak bisa ditukar');
+      return r.text();
+    }).then(function (html) {
+      var doc = new DOMParser().parseFromString(html, 'text/html');
+      var np = doc.querySelector('.login-page');
+      var nf = doc.querySelector('.login-form-panel');
+      if (!np || !nf) throw new Error('struktur tidak cocok');
+      return { layout: np.getAttribute('data-auth-layout') || 'normal', html: nf.innerHTML, title: doc.title };
     });
+
+    Promise.all([leave, load]).then(function (res) {
+      var data = res[1];
+      var changes = data.layout !== layout;
+      var slide = changes && !isNarrow() && !reduceMotion && page.animate;
+
+      panel.innerHTML = data.html;
+      panel.style.setProperty('--base', slide ? '.62s' : '.12s');
+      var newCard = panel.querySelector('.login-card');
+      if (newCard) newCard.style.setProperty('--d', slide ? '.5s' : '.05s');
+      if (data.title) document.title = data.title;
+      if (push) window.history.pushState({ authSwap: true }, '', url);
+
+      if (changes) setLayout(data.layout);
+      if (slide) slidePanels(data.layout === 'normal');
+
+      var focusEl = panel.querySelector('[autofocus]');
+      if (focusEl) window.setTimeout(function () { try { focusEl.focus({ preventScroll: true }); } catch (e) { /* abaikan */ } }, slide ? SLIDE : 400);
+      busy = false;
+    }).catch(function () {
+      window.location.href = url;
+    });
+  }
+
+  document.addEventListener('click', function (ev) {
+    var link = ev.target.closest ? ev.target.closest('a[data-swap]') : null;
+    if (!link || ev.defaultPrevented || ev.button !== 0 || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) return;
+    var href = link.getAttribute('href');
+    if (!href || reduceMotion || !window.fetch || !window.history.pushState) return; // biarkan tautan biasa
+    ev.preventDefault();
+    morphTo(href, true);
   });
 
-  // Kembali lewat tombol Back (bfcache): pastikan tampilan tidak tertinggal di tengah animasi.
-  window.addEventListener('pageshow', function (ev) {
-    if (ev.persisted) page.classList.remove('swapping', 'swap-to-reverse', 'swap-to-normal');
+  window.addEventListener('popstate', function () {
+    if (reduceMotion || !window.fetch) { window.location.reload(); return; }
+    morphTo(window.location.href, false);
   });
 })();

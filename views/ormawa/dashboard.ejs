@@ -63,7 +63,7 @@
                 <div style="font-size:13px; color:#555a7a; margin-top:2px;"><%= act.catatan %></div>
               <% } %>
               <div class="activity-time">
-                <%= fmt.formatDateTime(act.created_at) %> &middot; Tahap: <%= act.tahap %>
+                <%= fmt.formatDateTime(act.created_at) %>
                 <% if (act.proposal_id) { %>
                   &middot; <a href="/ormawa/proposals/<%= act.proposal_id %>" class="link-btn" style="font-size:12.5px;">Lihat Detail</a>
                 <% } %>

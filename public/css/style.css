@@ -90,6 +90,10 @@ button, input, select, textarea {
   grid-row: 1;
   position: relative;
   z-index: 1;
+  background-color: #f6f4ee;
+  background-image:
+    linear-gradient(to right, transparent 63px, rgba(200, 84, 84, 0.26) 63px, rgba(200, 84, 84, 0.26) 64px, transparent 64px),
+    repeating-linear-gradient(to bottom, transparent 0 35px, rgba(31, 90, 166, 0.085) 35px 36px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -100,39 +104,13 @@ button, input, select, textarea {
 .login-page.is-reverse .login-brand { grid-column: 2; }
 .login-page.is-reverse .login-form-panel { grid-column: 1; }
 
-.login-brand,
-.login-form-panel {
-  transition: transform 0.7s cubic-bezier(0.77, 0, 0.18, 1);
-  will-change: transform;
-}
-.login-page.swap-to-reverse .login-brand { transform: translateX(100%); }
-.login-page.swap-to-reverse .login-form-panel { transform: translateX(-100%); }
-.login-page.swap-to-normal .login-brand { transform: translateX(-100%); }
-.login-page.swap-to-normal .login-form-panel { transform: translateX(100%); }
-.login-page.swapping { pointer-events: none; }
-.login-page.swapping .login-card { animation: cardOut 0.3s ease forwards; }
-
 .brand-dots {
   position: absolute;
-  inset: -52px;
-  background-image: radial-gradient(rgba(143, 176, 220, 0.20) 1.3px, transparent 1.6px);
-  background-size: 26px 26px;
-  animation: dotsDrift 28s linear infinite;
-  -webkit-mask-image: linear-gradient(160deg, #000 0%, rgba(0, 0, 0, 0.25) 70%, transparent 100%);
-  mask-image: linear-gradient(160deg, #000 0%, rgba(0, 0, 0, 0.25) 70%, transparent 100%);
-}
-
-.login-brand::after {
-  content: '';
-  position: absolute;
-  width: 560px;
-  height: 560px;
-  right: -220px;
-  bottom: -240px;
-  border-radius: 50%;
-  border: 1px solid rgba(143, 176, 220, 0.18);
-  box-shadow: 0 0 0 56px rgba(143, 176, 220, 0.04), 0 0 0 112px rgba(143, 176, 220, 0.025);
-  pointer-events: none;
+  inset: -40px 0 -40px 0;
+  background-image: repeating-linear-gradient(to bottom, transparent 0 39px, rgba(143, 176, 220, 0.09) 39px 40px);
+  animation: ruleDrift 16s linear infinite;
+  -webkit-mask-image: linear-gradient(170deg, #000 0%, rgba(0, 0, 0, 0.35) 65%, transparent 100%);
+  mask-image: linear-gradient(170deg, #000 0%, rgba(0, 0, 0, 0.35) 65%, transparent 100%);
 }
 
 .brand-inner {
@@ -177,27 +155,24 @@ button, input, select, textarea {
 .brand-art {
   display: block;
   width: 100%;
-  max-width: 480px;
-  margin-top: 38px;
+  max-width: 540px;
+  margin-top: 34px;
   overflow: visible;
 }
 
-.art-node { transform-box: fill-box; transform-origin: center; animation: nodePop 8s ease-in-out infinite; animation-delay: var(--k, 0s); }
-.art-node-box { fill: #17305a; stroke: #35537f; stroke-width: 1.5; animation: nodeLit 8s ease-in-out infinite; animation-delay: var(--k, 0s); }
+.art-node { transform-box: fill-box; transform-origin: center; animation: nodePop 9s ease-in-out infinite; animation-delay: var(--k, 0s); }
+.art-node-box { fill: #17305a; stroke: #35537f; stroke-width: 1.5; animation: nodeLit 9s ease-in-out infinite; animation-delay: var(--k, 0s); }
 .art-icon { fill: none; stroke: #cfe0f5; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 .art-label text { fill: #9db7d9; font-family: 'Inter', sans-serif; font-size: 12.5px; letter-spacing: 0.02em; }
 .art-flow { animation: flowMove 1.4s linear infinite; }
-.art-bar { fill: #2c4c7c; transform-box: fill-box; transform-origin: 50% 100%; animation: barGrow 4.8s ease-in-out infinite; animation-delay: calc(var(--i, 0) * 0.35s); }
-.art-bar-hi { fill: #e0a030; }
 
 @keyframes flowMove { to { stroke-dashoffset: -12; } }
-@keyframes dotsDrift { to { transform: translate(26px, 26px); } }
+@keyframes ruleDrift { to { transform: translateY(-40px); } }
 @keyframes nodePop { 0%, 18%, 100% { transform: scale(1); } 4% { transform: scale(1.09); } }
 @keyframes nodeLit {
   0%, 20%, 100% { stroke: #35537f; fill: #17305a; }
   3%, 11% { stroke: #e0a030; fill: #213f6d; }
 }
-@keyframes barGrow { 0%, 100% { transform: scaleY(0.55); } 50% { transform: scaleY(1); } }
 @keyframes riseIn { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 @keyframes cardOut { to { opacity: 0; transform: translateY(8px) scale(0.985); } }
 @keyframes cardIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
@@ -216,6 +191,21 @@ button, input, select, textarea {
   padding: 42px 44px 38px;
   box-shadow: var(--shadow-md);
 }
+
+.login-card > * { opacity: 0; animation: riseIn 0.6s cubic-bezier(0.22, 0.8, 0.3, 1) forwards; animation-delay: calc(var(--base, 0.3s) + var(--n, 0) * 0.07s); }
+.login-card > :nth-child(1) { --n: 0; }
+.login-card > :nth-child(2) { --n: 1; }
+.login-card > :nth-child(3) { --n: 2; }
+.login-card > :nth-child(4) { --n: 3; }
+.login-card > :nth-child(5) { --n: 4; }
+.login-card > :nth-child(6) { --n: 5; }
+.login-card > :nth-child(7) { --n: 6; }
+.login-card .form-group:focus-within label { color: var(--primary); }
+.login-card .btn-primary-full { display: flex; align-items: center; justify-content: center; gap: 10px; }
+.login-card .btn-primary-full::after { content: '\2192'; display: inline-block; transition: transform 0.2s ease; }
+.login-card .btn-primary-full:hover::after { transform: translateX(5px); }
+.auth-icon svg { transform-origin: 50% 50%; animation: keyTurn 0.9s cubic-bezier(0.22, 0.8, 0.3, 1) both; animation-delay: calc(var(--base, 0.3s) + 0.1s); }
+@keyframes keyTurn { from { opacity: 0; transform: rotate(-35deg) scale(0.7); } to { opacity: 1; transform: none; } }
 
 .auth-icon {
   width: 48px;
@@ -247,9 +237,8 @@ button, input, select, textarea {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .anim-in, .from-swap .login-card.anim-in { animation: none; opacity: 1; }
-  .brand-dots, .art-flow, .art-node, .art-node-box, .art-bar { animation: none; }
-  .login-brand, .login-form-panel { transition: none; }
+  .anim-in, .from-swap .login-card.anim-in, .login-card > * { animation: none; opacity: 1; }
+  .brand-dots, .art-flow, .art-node, .art-node-box, .auth-icon svg { animation: none; }
 }
 
 .form-group {
@@ -1313,12 +1302,6 @@ a.stat-card:hover {
     grid-column: 1;
     grid-row: 2;
   }
-  .login-page.swap-to-reverse .login-brand,
-  .login-page.swap-to-reverse .login-form-panel,
-  .login-page.swap-to-normal .login-brand,
-  .login-page.swap-to-normal .login-form-panel {
-    transform: none;
-  }
   .brand-inner { padding: 28px 28px 32px; gap: 20px; }
   .brand-fti { width: 150px; }
   .login-logo { font-size: 38px; }
@@ -1506,3 +1489,26 @@ a.stat-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
 
 .notif-item.unread { background-color: var(--primary-soft); }
 .notif-btn:hover { border-color: var(--primary); }
+
+
+/* ==================== LOGIN: KARTU BUKU BESAR DI PANEL DANAORMAWA ==================== */
+.ledger-title { font-family: 'Inter', sans-serif; font-size: 11.5px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; fill: #7a7466; }
+.ledger-text { font-family: 'Inter', sans-serif; font-size: 14px; font-weight: 500; fill: #17202f; }
+.ledger-check { stroke-dasharray: 18; stroke-dashoffset: 18; }
+.ledger-dot { opacity: 0; }
+@keyframes ldot0 { 0%,2.78% { opacity: 0; } 7.78% { opacity: 1; } 88.9% { opacity: 1; } 95.6%,100% { opacity: 0; } }
+@keyframes lchk0 { 0%,2.78% { stroke-dashoffset: 18; opacity: 1; } 7.78% { stroke-dashoffset: 0; opacity: 1; } 88.9% { stroke-dashoffset: 0; opacity: 1; } 95.6%,100% { stroke-dashoffset: 0; opacity: 0; } }
+.ld-0 { animation: ldot0 9s linear infinite; }
+.lc-0 { animation: lchk0 9s linear infinite; }
+@keyframes ldot1 { 0%,25.0% { opacity: 0; } 30.0% { opacity: 1; } 88.9% { opacity: 1; } 95.6%,100% { opacity: 0; } }
+@keyframes lchk1 { 0%,25.0% { stroke-dashoffset: 18; opacity: 1; } 30.0% { stroke-dashoffset: 0; opacity: 1; } 88.9% { stroke-dashoffset: 0; opacity: 1; } 95.6%,100% { stroke-dashoffset: 0; opacity: 0; } }
+.ld-1 { animation: ldot1 9s linear infinite; }
+.lc-1 { animation: lchk1 9s linear infinite; }
+@keyframes ldot2 { 0%,47.22% { opacity: 0; } 52.22% { opacity: 1; } 88.9% { opacity: 1; } 95.6%,100% { opacity: 0; } }
+@keyframes lchk2 { 0%,47.22% { stroke-dashoffset: 18; opacity: 1; } 52.22% { stroke-dashoffset: 0; opacity: 1; } 88.9% { stroke-dashoffset: 0; opacity: 1; } 95.6%,100% { stroke-dashoffset: 0; opacity: 0; } }
+.ld-2 { animation: ldot2 9s linear infinite; }
+.lc-2 { animation: lchk2 9s linear infinite; }
+@keyframes ldot3 { 0%,69.44% { opacity: 0; } 74.44% { opacity: 1; } 88.9% { opacity: 1; } 95.6%,100% { opacity: 0; } }
+@keyframes lchk3 { 0%,69.44% { stroke-dashoffset: 18; opacity: 1; } 74.44% { stroke-dashoffset: 0; opacity: 1; } 88.9% { stroke-dashoffset: 0; opacity: 1; } 95.6%,100% { stroke-dashoffset: 0; opacity: 0; } }
+.ld-3 { animation: ldot3 9s linear infinite; }
+.lc-3 { animation: lchk3 9s linear infinite; }
