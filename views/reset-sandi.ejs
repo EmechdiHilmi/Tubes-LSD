@@ -1,0 +1,46 @@
+<%- include('partials/head', { pageTitle: 'Reset Kata Sandi' }) %>
+
+<div class="login-page">
+  <section class="login-brand">
+    <div class="login-logo">DanaOrmawa</div>
+  </section>
+
+  <section class="login-form-panel">
+    <div class="login-card">
+      <h1>Reset Kata Sandi</h1>
+      <p class="login-desc">Jika akun terdaftar, kode OTP sudah dikirim ke emailnya. Kode berlaku 5 menit.</p>
+
+      <% if (error) { %>
+        <div class="alert-error" role="alert"><%= error %></div>
+      <% } %>
+
+      <form action="/reset-sandi" method="POST">
+        <div class="form-group">
+          <label for="otp">Kode OTP</label>
+          <div class="input-icon-wrap">
+            <input type="text" id="otp" name="otp" inputmode="numeric" pattern="\d{6}" maxlength="6" autocomplete="one-time-code" placeholder="6 digit kode" required autofocus />
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="password">Kata Sandi Baru</label>
+          <div class="input-icon-wrap">
+            <input type="password" id="password" name="password" minlength="6" autocomplete="new-password" required />
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="confirm_password">Ulangi Kata Sandi</label>
+          <div class="input-icon-wrap">
+            <input type="password" id="confirm_password" name="confirm_password" minlength="6" autocomplete="new-password" required />
+          </div>
+        </div>
+        <button type="submit" class="btn-primary-full">Ubah Kata Sandi</button>
+      </form>
+
+      <p class="login-footer-note" style="margin-top:16px;">
+        Belum menerima kode? <a href="/lupa-sandi" class="link-btn">Kirim ulang</a> (tunggu 1 menit)
+      </p>
+    </div>
+  </section>
+</div>
+
+<%- include('partials/scripts') %>

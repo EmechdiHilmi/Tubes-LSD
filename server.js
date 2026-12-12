@@ -6,6 +6,7 @@ const session = require('express-session');
 const { initDatabase, getMode } = require('./lib/db');
 const { attachUserContext } = require('./lib/authMiddleware');
 const authRoutes = require('./routes/auth');
+const resetSandiRoutes = require('./routes/resetSandi');
 const wakilDekanRoutes = require('./routes/wakilDekan');
 const ormawaRoutes = require('./routes/ormawa');
 const staffKeuanganRoutes = require('./routes/staffKeuangan');
@@ -16,6 +17,7 @@ async function createApp() {
   await initDatabase();
 
   const app = express();
+  app.set('trust proxy', 1); // Railway berada di belakang proxy
   app.set('view engine', 'ejs');
   app.set('views', path.join(__dirname, 'views'));
 
@@ -37,6 +39,7 @@ async function createApp() {
 
   app.use(attachUserContext);
 
+  app.use('/', resetSandiRoutes); // harus di atas authRoutes
   app.use('/', authRoutes);
   app.use('/wakil-dekan', wakilDekanRoutes);
   app.use('/ormawa', ormawaRoutes);

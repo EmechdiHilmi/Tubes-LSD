@@ -4,6 +4,21 @@
       "id": 1,
       "singkatan": "BEM FTI",
       "nama": "BEM Fakultas Teknologi Informasi"
+    },
+    {
+      "singkatan": "HMSI",
+      "nama": "Himpunan Mahasiswa Sistem Informasi",
+      "id": 2
+    },
+    {
+      "singkatan": "HIMATEKOM",
+      "nama": "Himpunan Mahasiswa Teknik Komputer",
+      "id": 3
+    },
+    {
+      "singkatan": "HMIF",
+      "nama": "Himpunan Mahasiswa Informatika",
+      "id": 4
     }
   ],
   "users": [
@@ -50,16 +65,116 @@
       "ormawa_id": null,
       "avatar_initials": "AD",
       "is_active": 1
+    },
+    {
+      "nama": "Nur Hazizah Welyazhari",
+      "email": "yuzan.riyel@gmail.com",
+      "identifier": "2411522039",
+      "password_hash": "$2b$10$MXpcJhyLQenXU1UIg2j19OWA.QdnGG6HUB0xXurqi1s2kXXqyVS.y",
+      "role": "ormawa",
+      "ormawa_id": 2,
+      "avatar_initials": "NH",
+      "is_active": 1,
+      "id": 5
+    },
+    {
+      "nama": "Mhd. Hilmi Aziz",
+      "email": "mhdhilmi2296@gmail.com",
+      "identifier": "2511523011",
+      "password_hash": "$2b$10$nhcFlyMKkaqqX8K5UVpE/eT6ouGGruuWqMZjnHZfgvn.vP5XFzY3i",
+      "role": "ormawa",
+      "ormawa_id": 3,
+      "avatar_initials": "MH",
+      "is_active": 1,
+      "id": 6
+    },
+    {
+      "nama": "Syafira Yuki Ananda",
+      "email": "yuliadrma@gmail.com",
+      "identifier": "2511522029",
+      "password_hash": "$2b$10$kSmn89OsxGRYAw2IWnv/EuydN6R.rXQQ6rdTEOzBLFE1/QBc/9Ja2",
+      "role": "ormawa",
+      "ormawa_id": 4,
+      "avatar_initials": "SY",
+      "is_active": 1,
+      "id": 7
     }
   ],
   "proposals": [],
   "rabItems": [],
   "notaBelanja": [],
-  "auditLogs": [],
+  "auditLogs": [
+    {
+      "proposal_id": null,
+      "user_id": 4,
+      "pengguna_label": "Administrator (Admin)",
+      "role_pengguna": "admin",
+      "aktivitas": "Menambahkan organisasi mahasiswa HMSI",
+      "tahap": "Sistem",
+      "catatan": null,
+      "created_at": "2026-12-12T14:26:13.405Z",
+      "id": 1
+    },
+    {
+      "proposal_id": null,
+      "user_id": 4,
+      "pengguna_label": "Administrator (Admin)",
+      "role_pengguna": "admin",
+      "aktivitas": "Menambahkan akun Pengurus Ormawa: Nur Hazizah Welyazhari",
+      "tahap": "Sistem",
+      "catatan": null,
+      "created_at": "2026-12-12T14:26:52.906Z",
+      "id": 2
+    },
+    {
+      "proposal_id": null,
+      "user_id": 4,
+      "pengguna_label": "Administrator (Admin)",
+      "role_pengguna": "admin",
+      "aktivitas": "Menambahkan organisasi mahasiswa HIMATEKOM",
+      "tahap": "Sistem",
+      "catatan": null,
+      "created_at": "2026-12-12T14:33:58.212Z",
+      "id": 3
+    },
+    {
+      "proposal_id": null,
+      "user_id": 4,
+      "pengguna_label": "Administrator (Admin)",
+      "role_pengguna": "admin",
+      "aktivitas": "Menambahkan organisasi mahasiswa HMIF",
+      "tahap": "Sistem",
+      "catatan": null,
+      "created_at": "2026-12-12T14:34:12.565Z",
+      "id": 4
+    },
+    {
+      "proposal_id": null,
+      "user_id": 4,
+      "pengguna_label": "Administrator (Admin)",
+      "role_pengguna": "admin",
+      "aktivitas": "Menambahkan akun Pengurus Ormawa: Mhd. Hilmi Aziz",
+      "tahap": "Sistem",
+      "catatan": null,
+      "created_at": "2026-12-12T14:35:49.008Z",
+      "id": 5
+    },
+    {
+      "proposal_id": null,
+      "user_id": 4,
+      "pengguna_label": "Administrator (Admin)",
+      "role_pengguna": "admin",
+      "aktivitas": "Menambahkan akun Pengurus Ormawa: Syafira Yuki Ananda",
+      "tahap": "Sistem",
+      "catatan": null,
+      "created_at": "2026-12-12T14:37:04.016Z",
+      "id": 6
+    }
+  ],
   "notifications": [],
   "settings": {
     "nota_deadline_days": "14",
     "auto_reminder_enabled": "true",
-    "last_reminder_run_at": "2026-12-10T03:19:17.857Z"
+    "last_reminder_run_at": "2026-12-12T14:56:38.088Z"
   }
 }
