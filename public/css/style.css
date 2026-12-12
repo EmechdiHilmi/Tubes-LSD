@@ -1417,30 +1417,21 @@ a.stat-card:hover {
 
 
 /* ==================== REVISI: HALAMAN 1 / 2 PROPOSAL SAYA ==================== */
-.proposal-pages { display: flex; gap: 8px; border-bottom: 1px solid var(--border-card); margin-bottom: 12px; }
+.proposal-pages { display: flex; gap: 28px; border-bottom: 1px solid var(--border-card); margin-bottom: 18px; }
 .proposal-page-tab {
-  display: inline-flex; align-items: center; gap: 10px;
-  padding: 10px 16px 12px; margin-bottom: -1px;
-  font-size: 14.5px; font-weight: 600; color: var(--text-secondary);
-  border-bottom: 3px solid transparent;
-  transition: color 0.15s, border-color 0.15s, background-color 0.15s;
+  display: inline-flex; align-items: baseline; gap: 6px;
+  padding: 8px 2px 12px; margin-bottom: -1px;
+  font-size: 15px; font-weight: 600; color: var(--text-muted);
+  border-bottom: 2px solid transparent;
+  transition: color 0.15s, border-color 0.15s;
 }
-.proposal-page-tab:hover { color: var(--primary); background-color: var(--primary-soft); border-radius: 8px 8px 0 0; }
-.proposal-page-tab.active { color: var(--primary); border-bottom-color: var(--accent); }
-.proposal-page-num {
-  width: 22px; height: 22px; border-radius: 6px;
-  display: inline-flex; align-items: center; justify-content: center;
-  font-size: 12px; font-weight: 700;
-  background: #e8ecf2; color: var(--text-secondary);
-}
-.proposal-page-tab.active .proposal-page-num { background: var(--primary); color: #ffffff; }
-.proposal-page-count {
-  min-width: 24px; padding: 1px 8px; border-radius: 999px;
-  font-size: 12px; font-weight: 700; text-align: center;
-  background: #eef1f6; color: var(--text-secondary);
-}
-.proposal-page-tab.active .proposal-page-count { background: var(--primary-tint); color: var(--primary-hover); }
-.proposal-page-hint { font-size: 13px; color: var(--text-muted); margin-bottom: 18px; }
+.proposal-page-tab:hover { color: var(--text-dark); }
+.proposal-page-tab.active { color: var(--text-black); border-bottom-color: var(--text-black); }
+.proposal-page-num { display: none; }
+.proposal-page-count { font-size: 13px; font-weight: 500; color: var(--text-muted); }
+.proposal-page-count::before { content: '('; }
+.proposal-page-count::after { content: ')'; }
+.proposal-page-tab.active .proposal-page-count { color: var(--text-secondary); }
 
 /* ==================== REVISI: WARNA PEMBEDA PELAKU AKTIVITAS ==================== */
 .activity-dot.role-ormawa, .timeline-dot.role-ormawa { background-color: var(--role-ormawa); }
@@ -1487,25 +1478,26 @@ body { background-image: linear-gradient(180deg, #e9edf3 0, var(--bg-page) 220px
 .user-avatar { background-color: var(--brand-dark); }
 
 .stat-card {
-  position: relative; text-align: left;
-  padding: 20px 22px 20px 26px; overflow: hidden;
-  transition: border-color 0.15s, transform 0.15s, box-shadow 0.15s;
+  text-align: left; padding: 20px 24px 22px;
+  border-radius: 14px; transition: transform 0.15s, box-shadow 0.15s;
 }
-.stat-card::before {
-  content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 5px;
-  background: var(--primary);
+a.stat-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
+.stat-card-label { font-size: 14px; font-weight: 600; color: var(--text-secondary); margin-bottom: 4px; }
+.stat-card-value {
+  font-family: 'Roboto Serif', Georgia, serif; font-weight: 600;
+  font-size: 46px; line-height: 1.15; color: var(--brand-dark); font-variant-numeric: tabular-nums;
 }
-a.stat-card:hover { box-shadow: var(--shadow-md); }
-.stat-card-label {
-  font-size: 12.5px; font-weight: 600; text-transform: uppercase;
-  letter-spacing: 0.05em; color: var(--text-secondary); margin-bottom: 8px;
-}
-.stat-card-value { font-size: 42px; color: var(--brand-dark); font-variant-numeric: tabular-nums; }
 .stat-card-value.money { font-size: 28px; padding: 6px 0 2px; }
+.stat-card--draft  { background: #e8ecf2; border-color: #d9dfe8; }
+.stat-card--proses { background: #fbeccb; border-color: #f2dba6; }
+.stat-card--proses .stat-card-value { color: #7a4a05; }
+.stat-card--setuju { background: #d8eee2; border-color: #bfe0cf; }
+.stat-card--setuju .stat-card-value { color: #14573b; }
+.stat-card--tolak  { background: #f6dddd; border-color: #ebc3c3; }
+.stat-card--tolak .stat-card-value { color: #8a2222; }
 
 .card { border-radius: 12px; }
-.card-title { font-size: 18px; display: flex; align-items: center; gap: 10px; }
-.card-title::before { content: ''; width: 4px; height: 18px; border-radius: 2px; background: var(--accent); flex-shrink: 0; }
+.card-title { font-size: 18px; }
 
 .data-table thead tr { background-color: #eef2f7; }
 .data-table th { font-size: 12.5px; text-transform: uppercase; letter-spacing: 0.04em; }

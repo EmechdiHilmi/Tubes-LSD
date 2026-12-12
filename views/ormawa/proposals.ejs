@@ -27,13 +27,6 @@
           <span class="proposal-page-count"><%= result.counts.riwayat %></span>
         </a>
       </nav>
-      <p class="proposal-page-hint">
-        <% if (!isRiwayat) { %>
-          Proposal yang masih berjalan: draft, menunggu verifikasi, perlu revisi, dan menunggu validasi. Proposal yang sudah disetujui atau ditolak pindah ke Halaman 2.
-        <% } else { %>
-          Proposal yang sudah selesai diproses (disetujui atau ditolak).
-        <% } %>
-      </p>
 
       <form method="GET" action="/ormawa/proposals" class="filter-bar">
         <input type="hidden" name="halaman" value="<%= isRiwayat ? '2' : '1' %>" />

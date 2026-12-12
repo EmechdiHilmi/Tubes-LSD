@@ -14,19 +14,19 @@
     <% if (pwError) { %><div class="alert-error" role="alert"><%= pwError %></div><% } %>
 
     <section class="stats-grid-4">
-      <a href="/ormawa/proposals?status=draft_ormawa" class="stat-card">
+      <a href="/ormawa/proposals?status=draft_ormawa" class="stat-card stat-card--draft">
         <div class="stat-card-label">Draft</div>
         <div class="stat-card-value"><%= stats.draft %></div>
       </a>
-      <a href="/ormawa/proposals?status=proses" class="stat-card">
+      <a href="/ormawa/proposals?status=proses" class="stat-card stat-card--proses">
         <div class="stat-card-label">Menunggu Verifikasi</div>
         <div class="stat-card-value"><%= stats.menungguVerifikasi %></div>
       </a>
-      <a href="/ormawa/proposals?status=disetujui_all" class="stat-card">
+      <a href="/ormawa/proposals?status=disetujui_all" class="stat-card stat-card--setuju">
         <div class="stat-card-label">Disetujui</div>
         <div class="stat-card-value"><%= stats.disetujui %></div>
       </a>
-      <a href="/ormawa/proposals?status=ditolak_all" class="stat-card">
+      <a href="/ormawa/proposals?status=ditolak_all" class="stat-card stat-card--tolak">
         <div class="stat-card-label">Ditolak</div>
         <div class="stat-card-value"><%= stats.ditolak %></div>
       </a>
