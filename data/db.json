@@ -123,7 +123,8 @@
       "draft_saved_at": null,
       "finalized_at": "2026-12-11T13:48:04.793Z",
       "total_disetujui": 5000000,
-      "id": 3
+      "id": 3,
+      "last_reminded_at": null
     }
   ],
   "rabItems": [
@@ -645,7 +646,8 @@
       "role_pengguna": "wakil_dekan",
       "aktivitas": "Menyetujui sebagian proposal BAKTI FTI",
       "tahap": "Validasi",
-      "created_at": "2026-12-11T13:48:04.793Z"
+      "created_at": "2026-12-11T13:48:04.793Z",
+      "catatan": null
     },
     {
       "proposal_id": 3,
@@ -1017,6 +1019,6 @@
   "settings": {
     "nota_deadline_days": "14",
     "auto_reminder_enabled": "true",
-    "last_reminder_run_at": "2026-12-11T13:22:27.133Z"
+    "last_reminder_run_at": "2026-12-12T23:03:51.820Z"
   }
 }

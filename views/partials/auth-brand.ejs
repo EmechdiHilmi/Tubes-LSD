@@ -1,0 +1,67 @@
+<section class="login-brand">
+  <div class="brand-dots" aria-hidden="true"></div>
+
+  <div class="brand-inner">
+    <img class="brand-fti anim-in" style="--d:.05s" src="/img/logo-fti-putih.png" alt="Logo Fakultas Teknologi Informasi Universitas Andalas" width="206" height="87" />
+
+    <div class="brand-center">
+      <div class="login-logo anim-in" style="--d:.15s">DanaOrmawa</div>
+      <p class="brand-tagline anim-in" style="--d:.25s">Pengajuan, verifikasi, dan pelaporan dana kegiatan organisasi mahasiswa dalam satu sistem.</p>
+
+      <svg class="brand-art anim-in" style="--d:.35s" viewBox="0 0 480 300" role="img" aria-label="Ilustrasi alur dana: pengajuan, verifikasi, validasi, nota">
+        <!-- garis alur -->
+        <path id="alurDana" d="M60 96 H420" fill="none" stroke="#35537f" stroke-width="2" />
+        <path d="M60 96 H420" fill="none" stroke="#8fb0dc" stroke-width="2" stroke-dasharray="3 9" stroke-linecap="round" class="art-flow" />
+
+        <!-- node 1: pengajuan -->
+        <g class="art-node" style="--k:0s">
+          <rect x="32" y="68" width="56" height="56" rx="14" class="art-node-box" />
+          <g class="art-icon" transform="translate(48 84) scale(1.33)"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="14" y2="17"/></g>
+        </g>
+        <!-- node 2: verifikasi -->
+        <g class="art-node" style="--k:2s">
+          <rect x="152" y="68" width="56" height="56" rx="14" class="art-node-box" />
+          <g class="art-icon" transform="translate(168 84) scale(1.33)"><circle cx="12" cy="12" r="9"/><polyline points="8 12.5 11 15.5 16 9.5"/></g>
+        </g>
+        <!-- node 3: validasi -->
+        <g class="art-node" style="--k:4s">
+          <rect x="272" y="68" width="56" height="56" rx="14" class="art-node-box" />
+          <g class="art-icon" transform="translate(288 84) scale(1.33)"><path d="M12 2l8 3v6c0 5-3.4 9-8 11-4.6-2-8-6-8-11V5z"/><polyline points="8.5 12 11 14.5 15.5 9.5"/></g>
+        </g>
+        <!-- node 4: nota -->
+        <g class="art-node" style="--k:6s">
+          <rect x="392" y="68" width="56" height="56" rx="14" class="art-node-box" />
+          <g class="art-icon" transform="translate(408 84) scale(1.33)"><path d="M4 2v20l3-2 3 2 3-2 3 2 3-2V2z"/><line x1="8" y1="8" x2="16" y2="8"/><line x1="8" y1="12" x2="16" y2="12"/></g>
+        </g>
+
+        <g class="art-label" text-anchor="middle">
+          <text x="60" y="150">Pengajuan</text>
+          <text x="180" y="150">Verifikasi</text>
+          <text x="300" y="150">Validasi</text>
+          <text x="420" y="150">Nota</text>
+        </g>
+
+        <!-- koin bergerak mengikuti alur -->
+        <g class="art-coin">
+          <circle r="9" fill="#f0b04a" />
+          <circle r="5.5" fill="none" stroke="#12233d" stroke-width="1.6" opacity=".55" />
+          <animateMotion dur="8s" repeatCount="indefinite" calcMode="linear" keyPoints="0;1;1" keyTimes="0;0.75;1">
+            <mpath href="#alurDana" />
+          </animateMotion>
+        </g>
+
+        <!-- batang serapan -->
+        <line x1="60" y1="270" x2="420" y2="270" stroke="#35537f" stroke-width="1.5" />
+        <g class="art-bars">
+          <rect class="art-bar" style="--i:0" x="70"  y="222" width="30" height="48" rx="4" />
+          <rect class="art-bar" style="--i:1" x="122" y="200" width="30" height="70" rx="4" />
+          <rect class="art-bar" style="--i:2" x="174" y="214" width="30" height="56" rx="4" />
+          <rect class="art-bar" style="--i:3" x="226" y="178" width="30" height="92" rx="4" />
+          <rect class="art-bar" style="--i:4" x="278" y="192" width="30" height="78" rx="4" />
+          <rect class="art-bar art-bar-hi" style="--i:5" x="330" y="160" width="30" height="110" rx="4" />
+          <rect class="art-bar" style="--i:6" x="382" y="184" width="30" height="86" rx="4" />
+        </g>
+      </svg>
+    </div>
+  </div>
+</section>

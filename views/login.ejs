@@ -1,13 +1,10 @@
 <%- include('partials/head', { pageTitle: 'Masuk' }) %>
 
-<div class="login-page">
-  <section class="login-brand">
-    <!-- Tempat gambar logo (tambahkan <img> di sini jika diperlukan) -->
-    <div class="login-logo">DanaOrmawa</div>
-  </section>
+<div class="login-page" data-auth-layout="normal">
+  <%- include('partials/auth-brand') %>
 
   <section class="login-form-panel">
-    <div class="login-card">
+    <div class="login-card anim-in" style="--d:.2s">
       <h1>Masuk</h1>
       <p class="login-desc">Gunakan akun yang terdaftar untuk melanjutkan.</p>
 
@@ -55,7 +52,7 @@
             <input type="checkbox" name="remember" value="1" />
             <span>Ingat saya</span>
           </label>
-          <a href="/lupa-sandi" class="link-btn">Lupa kata sandi?</a>
+          <a href="/lupa-sandi" class="link-btn" data-swap="reverse">Lupa kata sandi?</a>
         </div>
 
         <button type="submit" class="btn-primary-full">Masuk</button>
@@ -68,4 +65,5 @@
   </section>
 </div>
 
+<script src="/js/auth-swap.js"></script>
 <%- include('partials/scripts') %>

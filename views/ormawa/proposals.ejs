@@ -11,7 +11,32 @@
     }) %>
 
     <section class="card">
+      <%
+        const isRiwayat = halaman === '2';
+        const tabLink = (h) => '/ormawa/proposals?halaman=' + h + (filters.search ? '&search=' + encodeURIComponent(filters.search) : '');
+      %>
+      <nav class="proposal-pages" aria-label="Halaman proposal">
+        <a href="<%= tabLink('1') %>" class="proposal-page-tab <%= !isRiwayat ? 'active' : '' %>" <%- !isRiwayat ? 'aria-current="page"' : '' %>>
+          <span class="proposal-page-num">1</span>
+          <span class="proposal-page-text">Sedang Diproses</span>
+          <span class="proposal-page-count"><%= result.counts.proses %></span>
+        </a>
+        <a href="<%= tabLink('2') %>" class="proposal-page-tab <%= isRiwayat ? 'active' : '' %>" <%- isRiwayat ? 'aria-current="page"' : '' %>>
+          <span class="proposal-page-num">2</span>
+          <span class="proposal-page-text">Riwayat Selesai</span>
+          <span class="proposal-page-count"><%= result.counts.riwayat %></span>
+        </a>
+      </nav>
+      <p class="proposal-page-hint">
+        <% if (!isRiwayat) { %>
+          Proposal yang masih berjalan: draft, menunggu verifikasi, perlu revisi, dan menunggu validasi. Proposal yang sudah disetujui atau ditolak pindah ke Halaman 2.
+        <% } else { %>
+          Proposal yang sudah selesai diproses (disetujui atau ditolak).
+        <% } %>
+      </p>
+
       <form method="GET" action="/ormawa/proposals" class="filter-bar">
+        <input type="hidden" name="halaman" value="<%= isRiwayat ? '2' : '1' %>" />
         <div class="search-box">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
           <input
@@ -24,12 +49,15 @@
 
         <select name="status" class="filter-select" onchange="this.form.submit()">
           <option value="all" <%= filters.status === 'all' ? 'selected' : '' %>>Semua Status</option>
-          <option value="draft_ormawa" <%= filters.status === 'draft_ormawa' ? 'selected' : '' %>>Draft</option>
-          <option value="menunggu_verifikasi" <%= filters.status === 'menunggu_verifikasi' ? 'selected' : '' %>>Menunggu verifikasi</option>
-          <option value="revisi_staff" <%= filters.status === 'revisi_staff' ? 'selected' : '' %>>Perlu Revisi</option>
-          <option value="menunggu_validasi" <%= filters.status === 'menunggu_validasi' ? 'selected' : '' %>>Menunggu validasi</option>
-          <option value="disetujui_all" <%= filters.status === 'disetujui_all' ? 'selected' : '' %>>Disetujui</option>
-          <option value="ditolak_all" <%= filters.status === 'ditolak_all' ? 'selected' : '' %>>Ditolak</option>
+          <% if (!isRiwayat) { %>
+            <option value="draft_ormawa" <%= filters.status === 'draft_ormawa' ? 'selected' : '' %>>Draft</option>
+            <option value="menunggu_verifikasi" <%= filters.status === 'menunggu_verifikasi' ? 'selected' : '' %>>Menunggu verifikasi</option>
+            <option value="revisi_staff" <%= filters.status === 'revisi_staff' ? 'selected' : '' %>>Perlu Revisi</option>
+            <option value="menunggu_validasi" <%= filters.status === 'menunggu_validasi' ? 'selected' : '' %>>Menunggu validasi</option>
+          <% } else { %>
+            <option value="disetujui_all" <%= filters.status === 'disetujui_all' ? 'selected' : '' %>>Disetujui</option>
+            <option value="ditolak_all" <%= filters.status === 'ditolak_all' ? 'selected' : '' %>>Ditolak</option>
+          <% } %>
         </select>
 
         <button type="submit" class="btn btn-soft">Cari</button>
@@ -50,7 +78,11 @@
             <% if (result.rows.length === 0) { %>
               <tr>
                 <td colspan="5" class="text-center" style="color:#8c91aa; padding:32px;">
-                  Belum ada proposal yang sesuai. Klik <strong>+ Proposal Baru</strong> untuk membuat pengajuan.
+                  <% if (isRiwayat) { %>
+                    Belum ada proposal yang sudah selesai diproses.
+                  <% } else { %>
+                    Tidak ada proposal yang sedang diproses. Klik <strong>+ Proposal Baru</strong> untuk membuat pengajuan.
+                  <% } %>
                 </td>
               </tr>
             <% } else { result.rows.forEach(function(p) {
@@ -88,6 +120,7 @@
           const params = new URLSearchParams({
             search: filters.search || '',
             status: filters.status || 'all',
+            halaman: isRiwayat ? '2' : '1',
             page: String(pg),
           });
           return '/ormawa/proposals?' + params.toString();

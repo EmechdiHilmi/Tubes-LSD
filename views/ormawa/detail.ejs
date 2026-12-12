@@ -101,25 +101,31 @@
       <div class="info-boxes-grid">
         <div class="info-box">
           <div class="section-tag">Riwayat Pengajuan</div>
-          <p style="font-size:12.5px; color:var(--text-secondary); margin-bottom:14px;">
-            Log kronologis tindakan Staff Keuangan terhadap proposal Anda. Status terkini ada di bagian atas halaman.
+          <p style="font-size:12.5px; color:var(--text-secondary); margin-bottom:10px;">
+            Log kronologis seluruh tindakan pada proposal ini. Warna bulatan menunjukkan siapa yang melakukan. Status terkini ada di bagian atas halaman.
           </p>
+          <div class="role-legend">
+            <span class="role-legend-item"><span class="activity-dot role-ormawa"></span>Pengurus Ormawa</span>
+            <span class="role-legend-item"><span class="activity-dot role-staff_keuangan"></span>Staff Keuangan</span>
+            <span class="role-legend-item"><span class="activity-dot role-wakil_dekan"></span>Wakil Dekan</span>
+          </div>
 
-          <% if (!detail.staffLogs || detail.staffLogs.length === 0) { %>
-            <p style="font-size:14px; color:var(--text-muted);">Belum ada aktivitas Staff Keuangan pada proposal ini.</p>
+          <% if (!detail.riwayatLogs || detail.riwayatLogs.length === 0) { %>
+            <p style="font-size:14px; color:var(--text-muted);">Belum ada aktivitas tercatat pada proposal ini.</p>
           <% } else { %>
             <div class="timeline-log">
-              <% detail.staffLogs.forEach(function(log) { %>
-                <div class="timeline-entry timeline-entry-staff">
+              <% detail.riwayatLogs.forEach(function(log) { %>
+                <div class="timeline-entry timeline-role-<%= log.role_pengguna %>">
+                  <span class="timeline-dot role-<%= log.role_pengguna %>" title="<%= fmt.getRoleDisplayName(log.role_pengguna) %>"></span>
                   <div class="timeline-entry-head">
                     <span class="timeline-action"><%= log.aktivitas %></span>
-                    <span class="chip chip-warning" style="padding:2px 9px; font-size:11.5px;"><%= log.tahap %></span>
+                    <span class="chip chip-neutral" style="padding:2px 9px; font-size:11.5px;"><%= log.tahap %></span>
                   </div>
                   <% if (log.catatan) { %>
                     <div class="timeline-note">Keterangan: <%= log.catatan %></div>
                   <% } %>
                   <div class="timeline-meta">
-                    <span>Oleh: <strong><%= log.pengguna_label || 'Staff Keuangan' %></strong></span>
+                    <span>Oleh: <strong><%= log.pengguna_label || fmt.getRoleDisplayName(log.role_pengguna) %></strong></span>
                     <span><%= fmt.formatDateTime(log.created_at) %></span>
                   </div>
                 </div>
@@ -132,7 +138,7 @@
           <div class="section-tag">Dokumen Proposal</div>
           <div class="file-box">
             <div class="file-info">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#4338ca" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1f5aa6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
               <span><%= p.dokumen_nama_asli %></span>
             </div>
             <button

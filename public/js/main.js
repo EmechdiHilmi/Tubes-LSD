@@ -494,7 +494,7 @@
           `<p style="margin-bottom: 10px; color: #555a7a;">Keputusan yang sudah difinalkan tidak dapat diubah kembali dan akan dikirimkan ke Pengurus Ormawa serta Staff Keuangan.</p>` +
           `<div style="background:#f8f9fc; border:1px solid #e1e3f0; border-radius:8px; padding:12px 14px; font-size:14px;">` +
           `<div>Setuju: <strong>${setujuCount} item</strong> | Setuju Sebagian: <strong>${sebagianCount} item</strong> | Tolak: <strong>${tolakCount} item</strong></div>` +
-          `<div style="margin-top:6px;">Total Anggaran Disetujui: <strong style="color:#4338ca;">${formatRupiah(total)}</strong></div>` +
+          `<div style="margin-top:6px;">Total Anggaran Disetujui: <strong style="color:#1f5aa6;">${formatRupiah(total)}</strong></div>` +
           `</div>`;
 
         confirmModal.classList.add('open');

@@ -1,12 +1,14 @@
 <%- include('partials/head', { pageTitle: 'Lupa Kata Sandi' }) %>
 
-<div class="login-page">
-  <section class="login-brand">
-    <div class="login-logo">DanaOrmawa</div>
-  </section>
+<div class="login-page is-reverse" data-auth-layout="reverse">
+  <%- include('partials/auth-brand') %>
 
   <section class="login-form-panel">
-    <div class="login-card">
+    <div class="login-card anim-in" style="--d:.2s">
+      <div class="auth-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"/><path d="M10.8 12.2 20 3"/><path d="M17 6l3 3"/><path d="M14.5 8.5l2 2"/></svg>
+      </div>
+
       <h1>Lupa Kata Sandi</h1>
       <p class="login-desc">Masukkan email Anda. Kode OTP untuk mengatur ulang kata sandi akan dikirim ke email terdaftar.</p>
 
@@ -25,10 +27,11 @@
       </form>
 
       <p class="login-footer-note" style="margin-top:16px;">
-        Ingat kata sandi Anda? <a href="/login" class="link-btn">Masuk</a>
+        Ingat kata sandi Anda? <a href="/login" class="link-btn" data-swap="normal">Masuk</a>
       </p>
     </div>
   </section>
 </div>
 
+<script src="/js/auth-swap.js"></script>
 <%- include('partials/scripts') %>

@@ -1,12 +1,14 @@
 <%- include('partials/head', { pageTitle: 'Verifikasi OTP' }) %>
 
-<div class="login-page">
-  <section class="login-brand">
-    <div class="login-logo">DanaOrmawa</div>
-  </section>
+<div class="login-page is-reverse" data-auth-layout="reverse">
+  <%- include('partials/auth-brand') %>
 
   <section class="login-form-panel">
-    <div class="login-card">
+    <div class="login-card anim-in" style="--d:.2s">
+      <div class="auth-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l8 3v6c0 5-3.4 9-8 11-4.6-2-8-6-8-11V5z"/><polyline points="8.5 12 11 14.5 15.5 9.5"/></svg>
+      </div>
+
       <h1>Verifikasi OTP</h1>
       <p class="login-desc">
         Jika akun Anda terdaftar, kode OTP 6 digit telah dikirim ke email terdaftar dan berlaku <%= ttl %> menit.
@@ -40,10 +42,11 @@
       </form>
 
       <p class="login-footer-note" style="margin-top:16px;">
-        Belum menerima kode? <a href="/lupa-sandi" class="link-btn">Kirim ulang</a> &middot; <a href="/login" class="link-btn">Kembali masuk</a>
+        Belum menerima kode? <a href="/lupa-sandi" class="link-btn">Kirim ulang</a> &middot; <a href="/login" class="link-btn" data-swap="normal">Kembali masuk</a>
       </p>
     </div>
   </section>
 </div>
 
+<script src="/js/auth-swap.js"></script>
 <%- include('partials/scripts') %>

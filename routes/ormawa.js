@@ -154,19 +154,36 @@ router.get('/proposals', async (req, res, next) => {
     const ormawaId = req.session.user.ormawa_id;
     const { search = '', status = 'all', page = 1 } = req.query;
 
-    const result = await listProposalsForOrmawa(ormawaId, {
-      search,
-      status,
-      sort: 'terbaru',
-      page,
-      pageSize: 8,
-    });
+    // Halaman 1 = proposal yang masih diproses, Halaman 2 = riwayat (sudah disetujui / ditolak).
+    // Filter status dari Dashboard otomatis membuka halaman yang sesuai.
+    const FINAL_FILTERS = ['disetujui', 'disetujui_sebagian', 'disetujui_all', 'ditolak_staff', 'ditolak', 'ditolak_all'];
+    let halaman = String(req.query.halaman || '');
+    if (halaman !== '1' && halaman !== '2') {
+      halaman = status !== 'all' ? (FINAL_FILTERS.includes(status) ? '2' : '1') : '';
+    }
+
+    let result = null;
+    if (halaman) {
+      result = await listProposalsForOrmawa(ormawaId, {
+        search, status, sort: 'terbaru', page, pageSize: 8,
+        bagian: halaman === '2' ? 'riwayat' : 'proses',
+      });
+    } else {
+      // Tanpa pilihan: buka Halaman 1; bila tidak ada proposal yang diproses, pindah ke Halaman 2.
+      result = await listProposalsForOrmawa(ormawaId, { search, status, sort: 'terbaru', page, pageSize: 8, bagian: 'proses' });
+      halaman = '1';
+      if (result.counts.proses === 0 && result.counts.riwayat > 0) {
+        halaman = '2';
+        result = await listProposalsForOrmawa(ormawaId, { search, status, sort: 'terbaru', page, pageSize: 8, bagian: 'riwayat' });
+      }
+    }
 
     res.render('ormawa/proposals', {
       pageTitle: 'Proposal Saya',
       activeNav: 'proposals',
       result,
       filters: { search, status },
+      halaman,
     });
   } catch (err) {
     next(err);
