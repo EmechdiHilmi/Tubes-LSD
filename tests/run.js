@@ -385,6 +385,30 @@ async function run() {
     const laporanHmti = await request(app, hmti.jar, 'GET', '/ormawa/laporan');
     assert(laporanHmti.body.includes('Sertifikasi &amp; Modul') || laporanHmti.body.includes('Sertifikasi &#38; Modul'));
     assert(laporanHmti.body.includes('btnAddNotaRow'));
+    assert(laporanHmti.body.includes('id="notaModalSubtitle"'), 'Modal unggah nota harus memiliki elemen #notaModalSubtitle');
+    assert.strictEqual((laporanHmti.body.match(/id="uploadNotaForm"/g) || []).length, 1, 'Hanya boleh ada 1 #uploadNotaForm');
+    assert.strictEqual((laporanHmti.body.match(/id="notaRowsContainer"/g) || []).length, 1, 'Hanya boleh ada 1 #notaRowsContainer');
+
+    // Uji unggah nota via multipart/form-data sungguhan seperti browser (UKM Seni, proposal 10: 2 komponen disetujui)
+    const mpNotaBoundary = '----notaMP' + Date.now();
+    const mpNotaBody =
+      `--${mpNotaBoundary}\r\nContent-Disposition: form-data; name="nota_komponen"\r\n\r\nHadiah Lomba\r\n` +
+      `--${mpNotaBoundary}\r\nContent-Disposition: form-data; name="nota_nominal"\r\n\r\n2.000.000\r\n` +
+      `--${mpNotaBoundary}\r\nContent-Disposition: form-data; name="nota_files"; filename="nota1.pdf"\r\nContent-Type: application/pdf\r\n\r\n%PDF-1.4 nota1\r\n` +
+      `--${mpNotaBoundary}\r\nContent-Disposition: form-data; name="nota_komponen"\r\n\r\nCetak & Publikasi\r\n` +
+      `--${mpNotaBoundary}\r\nContent-Disposition: form-data; name="nota_nominal"\r\n\r\n1.500.000\r\n` +
+      `--${mpNotaBoundary}\r\nContent-Disposition: form-data; name="nota_files"; filename="nota2.pdf"\r\nContent-Type: application/pdf\r\n\r\n%PDF-1.4 nota2\r\n` +
+      `--${mpNotaBoundary}--\r\n`;
+    const mpNotaResp = await realPost(ukm.jar, '/ormawa/laporan/10/nota', {
+      body: mpNotaBody,
+      headers: { 'Content-Type': `multipart/form-data; boundary=${mpNotaBoundary}` },
+    });
+    assert.strictEqual(mpNotaResp.status, 302);
+    assert.strictEqual(mpNotaResp.headers.location, '/ormawa/laporan?uploaded=1');
+    // Kembalikan proposal 10 tanpa nota agar uji pengingat tenggat di bawah tetap menemukan proposal 10
+    const dbTmp10 = JSON.parse(fs.readFileSync(DB_PATH, 'utf8'));
+    dbTmp10.notaBelanja = dbTmp10.notaBelanja.filter((n) => n.proposal_id !== 10);
+    fs.writeFileSync(DB_PATH, JSON.stringify(dbTmp10, null, 2), 'utf8');
     const badKomp = await request(app, hmti.jar, 'POST', '/ormawa/laporan/12/nota', {
       notaItems: [{ komponen: 'Komponen Karangan', nominal_nota: '1.000.000', file_pdf: '/uploads/nota/x.pdf' }],
     });

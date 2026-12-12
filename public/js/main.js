@@ -267,10 +267,11 @@
     }
 
     function refreshRemoveButtons() {
+      const minRows = Math.max(1, approvedItems.length);
       const rows = rowsBox.querySelectorAll('.nota-upload-row');
       rows.forEach((r) => {
         const btn = r.querySelector('.btn-remove-nota');
-        if (btn) btn.style.visibility = rows.length > 1 ? 'visible' : 'hidden';
+        if (btn) btn.style.visibility = rows.length > minRows ? 'visible' : 'hidden';
       });
     }
 
@@ -278,7 +279,9 @@
       const pid = btn.getAttribute('data-proposal-id');
       try { approvedItems = JSON.parse(btn.getAttribute('data-approved') || '[]'); } catch (e) { approvedItems = []; }
       notaForm.action = `/ormawa/laporan/${pid}/nota`;
-      subtitle.textContent = `${btn.getAttribute('data-proposal-title') || ''} — Anggaran disetujui ${btn.getAttribute('data-budget') || ''}`;
+      if (subtitle) {
+        subtitle.textContent = `${btn.getAttribute('data-proposal-title') || ''} — Anggaran disetujui ${btn.getAttribute('data-budget') || ''}`;
+      }
       rowsBox.innerHTML = '';
       // Satu baris disiapkan untuk setiap komponen yang disetujui (wajib minimal satu nota per komponen).
       // Baris tambahan tetap dapat ditambahkan lewat tombol "+ Tambah File Nota".

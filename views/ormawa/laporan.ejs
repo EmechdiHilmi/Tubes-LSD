@@ -1,101 +1,103 @@
 <%- include('../partials/head', { pageTitle: 'Laporan' }) %>
 
-  <div class="app-shell">
-    <%- include('../partials/sidebar', { activeNav: 'laporan' }) %>
+<div class="app-shell">
+  <%- include('../partials/sidebar', { activeNav: 'laporan' }) %>
 
-      <main class="main-content">
-        <%- include('../partials/topbar', { heading: 'Laporan' ,
+  <main class="main-content">
+    <%- include('../partials/topbar', { heading: 'Laporan' ,
           subtitle: 'Pilih kegiatan untuk mengunggah nota dan dokumen laporan' }) %>
 
-          <% if (flashMessage) { %>
-            <div class="alert-success">
-              <%= flashMessage %>
-            </div>
-            <% } %>
-              <% if (errorMessage) { %>
-                <div class="alert-error">
-                  <%= errorMessage %>
-                </div>
-                <% } %>
+    <% if (flashMessage) { %>
+    <div class="alert-success">
+      <%= flashMessage %>
+    </div>
+    <% } %>
+    <% if (errorMessage) { %>
+    <div class="alert-error">
+      <%= errorMessage %>
+    </div>
+    <% } %>
 
-                  <% if (!proposals || proposals.length===0) { %>
-                    <section class="card" style="text-align:center; padding:42px 24px;">
-                      <p style="color:var(--text-secondary); font-size:15px;">
-                        Belum ada proposal yang disetujui Wakil Dekan untuk pengunggahan nota belanja.
-                      </p>
-                    </section>
-                    <% } else { %>
-                      <% proposals.forEach(function(p) { const nMeta=fmt.getNotaStatusMeta(p.notaStatus); const
+    <% if (!proposals || proposals.length===0) { %>
+    <section class="card" style="text-align:center; padding:42px 24px;">
+      <p style="color:var(--text-secondary); font-size:15px;">
+        Belum ada proposal yang disetujui Wakil Dekan untuk pengunggahan nota belanja.
+      </p>
+    </section>
+    <% } else { %>
+    <% proposals.forEach(function(p) { const nMeta=fmt.getNotaStatusMeta(p.notaStatus); const
                         canUpload=p.notaStatus !=='terverifikasi' ; %>
-                        <section class="card laporan-item-card">
-                          <div class="laporan-item-main">
-                            <div
-                              style="display:flex; align-items:center; gap:16px; flex-wrap:wrap; margin-bottom:14px;">
-                              <h2 style="font-size:22px; font-weight:600; color:var(--text-black);">
-                                <%= p.nama_kegiatan %> <span style="font-size:15px; color:var(--text-secondary);">
-                                    <%= p.kode %>
-                                  </span>
-                              </h2>
-                              <span class="chip <%= nMeta.chipClass %>">
-                                <%= nMeta.label %>
-                              </span>
-                            </div>
+    <section class="card laporan-item-card">
+      <div class="laporan-item-main">
+        <div style="display:flex; align-items:center; gap:16px; flex-wrap:wrap; margin-bottom:14px;">
+          <h2 style="font-size:22px; font-weight:600; color:var(--text-black);">
+            <%= p.nama_kegiatan %> <span style="font-size:15px; color:var(--text-secondary);">
+              <%= p.kode %>
+            </span>
+          </h2>
+          <span class="chip <%= nMeta.chipClass %>">
+            <%= nMeta.label %>
+          </span>
+        </div>
 
-                            <div style="font-size:15px; color:var(--text-dark); line-height:1.8;">
-                              <div>Tanggal Kegiatan : <strong>
-                                  <%= fmt.formatDateLong(p.tanggal_pelaksanaan) %>
-                                </strong></div>
-                              <div>Anggaran Disetujui : <strong>
-                                  <%= fmt.formatRupiah(p.total_disetujui) %>
-                                </strong></div>
-                              <div>Dokumen Nota : <strong>
-                                  <%= p.notaCount %> dokumen
-                                </strong> (<%= fmt.formatRupiah(p.totalNota) %>)</div>
-                              <div>Batas Waktu Unggah Nota : <strong>
-                                  <%= fmt.formatDateLong(p.deadlineDate) %>
-                                </strong></div>
-                            </div>
+        <div style="font-size:15px; color:var(--text-dark); line-height:1.8;">
+          <div>Tanggal Kegiatan : <strong>
+              <%= fmt.formatDateLong(p.tanggal_pelaksanaan) %>
+            </strong></div>
+          <div>Anggaran Disetujui : <strong>
+              <%= fmt.formatRupiah(p.total_disetujui) %>
+            </strong></div>
+          <div>Dokumen Nota : <strong>
+              <%= p.notaCount %> dokumen
+            </strong> (<%= fmt.formatRupiah(p.totalNota) %>)</div>
+          <div>Batas Waktu Unggah Nota : <strong>
+              <%= fmt.formatDateLong(p.deadlineDate) %>
+            </strong></div>
+        </div>
 
-                            <% if (p.catatanRevisi && (p.notaStatus==='revisi' || p.notaStatus==='ditolak' )) { %>
-                              <div class="alert-error" style="margin-top:12px; margin-bottom:0;">
-                                <strong>Catatan Staff Keuangan:</strong>
-                                <%= p.catatanRevisi %>
-                              </div>
-                              <% } %>
-                          </div>
-
-                          <div class="laporan-item-actions">
-                            <% if (canUpload) { %>
-                              <button type="button" class="btn btn-primary btn-lg btn-open-nota-modal"
-                                data-proposal-id="<%= p.id %>"
-                                data-proposal-title="<%= p.kode %> — <%= p.nama_kegiatan %>"
-                                data-budget="<%= fmt.formatRupiah(p.total_disetujui) %>"
-                                data-approved="<%= JSON.stringify(p.approvedItems) %>">
-                                <%= p.notaStatus==='revisi' || p.notaStatus==='ditolak' ? 'Unggah Ulang Nota'
-                                  : 'Unggah Nota Laporan' %>
-                              </button>
-                              <% } %>
-                                <a href="/ormawa/proposals/<%= p.id %>" class="btn btn-outline">Detail Proposal</a>
-                          </div>
-                        </section>
-                        <% }) %>
-                          <% } %>
-      </main>
-  </div>
-
-  <!-- Modal Unggah Nota Belanja (FR-08) -->
-  <div id="uploadNotaModal" class="modal-backdrop">
-    <div class="modal-dialog" style="max-width:860px; width:92vw;">
-      <div class="modal-header">
-        <h3>Unggah Nota Belanja</h3>
-        <button type="button" class="modal-close" data-close-modal>&times;</button>
+        <% if (p.catatanRevisi && (p.notaStatus==='revisi' || p.notaStatus==='ditolak' )) { %>
+        <div class="alert-error" style="margin-top:12px; margin-bottom:0;">
+          <strong>Catatan Staff Keuangan:</strong>
+          <%= p.catatanRevisi %>
+        </div>
+        <% } %>
       </div>
 
-    <form id="uploadNotaForm" method="POST" action="" enctype="multipart/form-data" data-auto-open-proposal-id="<%= openProposalId ? Number(openProposalId) : '' %>">
+      <div class="laporan-item-actions">
+        <% if (canUpload) { %>
+        <button type="button" class="btn btn-primary btn-lg btn-open-nota-modal" data-proposal-id="<%= p.id %>"
+          data-proposal-title="<%= p.kode %> — <%= p.nama_kegiatan %>"
+          data-budget="<%= fmt.formatRupiah(p.total_disetujui) %>"
+          data-approved="<%= JSON.stringify(p.approvedItems) %>">
+          <%= p.notaStatus==='revisi' || p.notaStatus==='ditolak' ? 'Unggah Ulang Nota'
+                                  : 'Unggah Nota Laporan' %>
+        </button>
+        <% } %>
+        <a href="/ormawa/proposals/<%= p.id %>" class="btn btn-outline">Detail Proposal</a>
+      </div>
+    </section>
+    <% }) %>
+    <% } %>
+  </main>
+</div>
+
+<!-- Modal Unggah Nota Belanja (FR-08) -->
+<div id="uploadNotaModal" class="modal-backdrop">
+  <div class="modal-dialog" style="max-width:860px; width:92vw;">
+    <div class="modal-header">
+      <h3>Unggah Nota Belanja</h3>
+      <button type="button" class="modal-close" data-close-modal>&times;</button>
+    </div>
+
+    <form id="uploadNotaForm" method="POST" action="" enctype="multipart/form-data"
+      data-auto-open-proposal-id="<%= openProposalId ? Number(openProposalId) : '' %>">
       <p style="font-size:12.5px; color:var(--text-muted); margin-bottom:10px;">
-        Setiap komponen biaya yang <strong>disetujui</strong> Wakil Dekan wajib memiliki minimal satu nota. Anda dapat menambah nota lain lewat <strong>+ Tambah File Nota</strong>. Salah menambah baris? Klik <strong>Hapus</strong> pada baris tersebut.
+        Setiap komponen biaya yang <strong>disetujui</strong> Wakil Dekan wajib memiliki minimal satu nota. Anda dapat
+        menambah nota lain lewat <strong>+ Tambah File Nota</strong>. Salah menambah baris? Klik <strong>Hapus</strong>
+        pada baris tersebut.
       </p>
-      <div id="notaRowsContainer" style="display:flex; flex-direction:column; gap:12px; max-height:360px; overflow-y:auto;"></div>
+      <div id="notaRowsContainer"
+        style="display:flex; flex-direction:column; gap:12px; max-height:360px; overflow-y:auto;"></div>
 
       <form id="uploadNotaForm" method="POST" action="" enctype="multipart/form-data">
         <p style="font-size:12.5px; color:var(--text-muted); margin-bottom:10px;">
@@ -113,7 +115,7 @@
           </div>
         </div>
       </form>
-    </div>
   </div>
+</div>
 
-      <%- include('../partials/scripts') %>
+<%- include('../partials/scripts') %>
